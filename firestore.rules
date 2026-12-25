@@ -3,22 +3,25 @@ service cloud.firestore {
   match /databases/{database}/documents {
 
     function autenticato() { return request.auth != null; }
-    // Luli = account il cui UID è stato aggiunto a mano nella collezione "admins"
+    // Luli = chi è entrato con Google usando la sua email
     function luli() {
-      return autenticato() && exists(/databases/$(database)/documents/admins/$(request.auth.uid));
+      return autenticato()
+        && request.auth.token.email == 'lucianomveccia@gmail.com'
+        && request.auth.token.email_verified == true
+        && request.auth.token.firebase.sign_in_provider == 'google.com';
     }
     function mio() { return autenticato() && resource.data.uid == request.auth.uid; }
+    // Si scrive solo dopo essere entrati con Google, e sempre a proprio nome.
     function firmato() {
       return autenticato()
+        && request.auth.token.email_verified == true
+        && request.auth.token.firebase.sign_in_provider == 'google.com'
         && request.resource.data.uid == request.auth.uid
+        && request.resource.data.email == request.auth.token.email
         && request.resource.data.utente is string
         && request.resource.data.utente.size() <= 30;
     }
 
-    match /admins/{uid} {
-      allow get: if autenticato() && request.auth.uid == uid;
-      allow write: if false;
-    }
     match /prodotti/{id} {
       allow read: if true;
       allow write: if luli();
@@ -38,6 +41,14 @@ service cloud.firestore {
         && request.resource.data.nota is string
         && request.resource.data.nota.size() <= 500;
       allow update, delete: if luli();
+    }
+    // Il carrello di ciascuno, uguale su tutti i suoi dispositivi.
+    match /carrelli/{id} {
+      allow read: if luli() || mio();
+      allow create, update: if id == request.auth.uid && firmato()
+        && request.resource.data.voci is list
+        && request.resource.data.voci.size() <= 100;
+      allow delete: if luli();
     }
     // Offerte: l'amico propone un prezzo più basso; solo Luli accetta, rifiuta o rilancia.
     match /offerte/{id} {

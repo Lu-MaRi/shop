@@ -21,7 +21,8 @@
     ordina: 'novita',
     soloGusti: false,
     preferenze: {},
-    carrello: leggi('luli-carrello', []),
+    carrello: Store.remoto ? [] : leggi('luli-carrello', []),
+    email: '',
     prodotti: [],
     caricato: false,
     messaggi: [],
@@ -134,7 +135,9 @@
           return `<button class="gusto" data-apri="${esc(id)}"><img src="${esc(p.img)}" alt="">
             <span><strong>${esc(p.nome)}</strong><span class="muted">${ico(t.icona)} ${t.nome}</span></span></button>`;
         }).join('')
-      : '<p class="muted">Ancora niente. Tocca il cuore o la fiamma sotto un capo e lo ritrovi qui.</p>';
+      : Store.remoto && !state.utente
+        ? '<p class="muted">Accedi con la tua email per salvare i tuoi gusti e ritrovarli ovunque. <button class="btn piccolo" data-accedi>Accedi</button></p>'
+        : '<p class="muted">Ancora niente. Tocca il cuore o la fiamma sotto un capo e lo ritrovi qui.</p>';
   }
 
   /* ---------- Offerte ---------- */
@@ -191,7 +194,7 @@
       if (!p || p.venduto || !(importo > 0 && importo < p.prezzo)) return;
       try {
         await Store.set('offerte', `${encodeURIComponent(Store.uid())}__${id}`, {
-          uid: Store.uid(), utente: state.utente, prodottoId: id, nome: p.nome, listino: p.prezzo,
+          uid: Store.uid(), email: Store.email(), utente: state.utente, prodottoId: id, nome: p.nome, listino: p.prezzo,
           importo, controfferta: 0, stato: 'attesa', creatoIl: Date.now()
         });
         await Store.add('notifiche', {
@@ -264,21 +267,34 @@
   }
 
   function salvaCarrello() {
-    localStorage.setItem('luli-carrello', JSON.stringify(state.carrello));
+    if (!Store.remoto) localStorage.setItem('luli-carrello', JSON.stringify(state.carrello));
+    else if (state.utente) {
+      Store.set('carrelli', Store.uid(),
+        { uid: Store.uid(), email: Store.email(), utente: state.utente, voci: state.carrello })
+        .catch(err => {
+          console.error(err);
+          toast('Carrello non salvato. Controlla la connessione.');
+        });
+    }
     renderCarrello();
   }
 
+  const soloDisponibili = voci => !state.caricato ? voci
+    : voci.filter(i => prodotto(i.id) && !prodotto(i.id).venduto);
+
   // Ogni capo è un pezzo unico: nel carrello entra una volta sola.
   function aggiungi(id, taglia, colore) {
-    const p = prodotto(id);
-    if (!p || p.venduto) return;
-    const voce = { id, taglia, colore, qty: 1 };
-    const i = state.carrello.findIndex(x => x.id === id);
-    if (i >= 0) state.carrello[i] = voce;
-    else state.carrello.push(voce);
-    salvaCarrello();
-    toast(i >= 0 ? `${p.nome}: scelta aggiornata` : `${p.nome} è nel carrello`);
-    Moto.salta();
+    conNome(() => {
+      const p = prodotto(id);
+      if (!p || p.venduto) return;
+      const voce = { id, taglia, colore, qty: 1 };
+      const i = state.carrello.findIndex(x => x.id === id);
+      if (i >= 0) state.carrello[i] = voce;
+      else state.carrello.push(voce);
+      salvaCarrello();
+      toast(i >= 0 ? `${p.nome}: scelta aggiornata` : `${p.nome} è nel carrello`);
+      Moto.salta();
+    });
   }
 
   /* ---------- Messaggi e richieste ---------- */
@@ -328,14 +344,16 @@
     renderMessaggi();
     renderOfferte();
     renderBoxOfferta();
-    $('#cambiaNome').hidden = !state.utente;
-    $('#cambiaNome').textContent = `Non sei ${state.utente}? Cambia nome.`;
+    $('#accesso').textContent = !state.utente ? 'Accedi'
+      : Store.remoto ? `Esci (${state.email})` : `Non sei ${state.utente}? Cambia nome.`;
+    $('#accesso').hidden = !Store.remoto && !state.utente;
   }
 
-  /* ---------- Nome: chiesto solo quando serve, poi l'azione continua ---------- */
+  /* ---------- Accesso: chiesto solo quando serve, poi l'azione continua ---------- */
   function conNome(azione) {
     if (state.utente) return azione();
     dopoIlNome = azione;
+    if (Store.remoto) return Accesso.apri();
     $('#nomeUtente').value = '';
     $('#benvenuto').showModal();
   }
@@ -380,7 +398,7 @@
 
       try {
         await Store.set('preferenze', `${encodeURIComponent(Store.uid())}__${id}`,
-          { uid: Store.uid(), utente: state.utente, prodottoId: id, tipo: nuovo });
+          { uid: Store.uid(), email: Store.email(), utente: state.utente, prodottoId: id, tipo: nuovo });
         if (nuovo) {
           await Store.add('notifiche', {
             utente: state.utente, tipo: 'preferenza', letta: false,
@@ -549,6 +567,7 @@
 
   function collegaEventi() {
     document.addEventListener('click', e => {
+      if (e.target.closest('[data-accedi]')) { dopoIlNome = null; return Accesso.apri(); }
       const apri = e.target.closest('[data-apri]');
       if (apri) return apriScheda(apri.dataset.apri);
       const risposta = e.target.closest('[data-risposta]');
@@ -611,11 +630,11 @@
       azione?.();
     });
 
-    $('#cambiaNome').addEventListener('click', async () => {
+    $('#accesso').addEventListener('click', async () => {
+      if (Store.remoto && !state.utente) { dopoIlNome = null; return Accesso.apri(); }
       localStorage.removeItem('luli-utente');
       localStorage.removeItem('luli-carrello');
-      // con Firebase serve anche un nuovo account anonimo
-      if (Store.remoto) await firebase.auth().signOut();
+      if (Store.remoto) await Store.esci();
       location.reload();
     });
 
@@ -649,11 +668,37 @@
         renderOfferte();
         renderBoxOfferta();
         renderCarrello();
-      }, { mio: true })
+      }, { mio: true }),
+      ...(!Store.remoto ? [] : [Store.subscribe('carrelli', docs => {
+        state.carrello = soloDisponibili(docs[0]?.voci || []);
+        renderCarrello();
+        // Con Firebase l'azione in sospeso parte solo ora, per non sovrascrivere il carrello salvato.
+        if (Store.remoto && dopoIlNome) {
+          const azione = dopoIlNome;
+          dopoIlNome = null;
+          azione();
+        }
+      }, { mio: true })])
     ];
   }
 
-  async function avvia() {
+  // Il bottone del pannello compare solo quando entra Luli.
+  function seguiAccesso() {
+    Store.seUtente(u => {
+      state.utente = u?.nome || '';
+      state.email = u?.email || '';
+      $('#areaLuli').hidden = !u?.luli;
+      if (!u) {
+        ascolti.forEach(stop => stop());
+        ascolti = [];
+        Object.assign(state, { preferenze: {}, carrello: [], messaggi: [], richieste: [], offerte: [] });
+      }
+      renderTutto();
+      if (u) ascoltaMiei();
+    });
+  }
+
+  function avvia() {
     $('#modo').textContent = Store.mode;
     collegaEventi();
     renderTutto();
@@ -670,13 +715,8 @@
       renderTutto();
     });
 
-    try {
-      await Store.entraComeAmico();
-      ascoltaMiei();
-    } catch (err) {
-      console.error(err);
-      toast('Accesso non riuscito: preferenze e messaggi non sono disponibili.');
-    }
+    if (Store.remoto) seguiAccesso();
+    else ascoltaMiei();
   }
 
   avvia();

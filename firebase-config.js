@@ -1,14 +1,16 @@
-// 1) Incolla qui la configurazione del tuo progetto Firebase
-//    (Console Firebase > Impostazioni progetto > Le tue app > Config).
-//    Finché i valori restano "INSERISCI...", il sito gira in prova con la memoria del browser.
+// 1) Configurazione del progetto Firebase "luli-shop". Non è segreta: a proteggere
+//    i dati sono le regole di firestore.rules.
 window.FIREBASE_CONFIG = {
-  apiKey: "INSERISCI_API_KEY",
-  authDomain: "INSERISCI_AUTH_DOMAIN",
-  projectId: "INSERISCI_PROJECT_ID",
-  storageBucket: "INSERISCI_STORAGE_BUCKET",
-  messagingSenderId: "INSERISCI_MESSAGING_SENDER_ID",
-  appId: "INSERISCI_APP_ID"
+  apiKey: "AIzaSyCMkXrOoIS1m-BF14RCqxJE25qF8tUt0e8",
+  authDomain: "luli-shop.firebaseapp.com",
+  projectId: "luli-shop",
+  storageBucket: "luli-shop.firebasestorage.app",
+  messagingSenderId: "955379516738",
+  appId: "1:955379516738:web:c6eef99372d18d9dd174db"
 };
+
+// L'unico account Google che gestisce il negozio. Se cambia, va cambiato anche in firestore.rules.
+window.LULI_EMAIL = "lucianomveccia@gmail.com";
 
 // 2) Facoltativo: numero WhatsApp di Luli con prefisso, solo cifre (es. "393331234567").
 //    Se lo scrivi, dopo una richiesta o un messaggio compare "Avvisa Luli su WhatsApp".

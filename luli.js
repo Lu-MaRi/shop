@@ -10,7 +10,7 @@
   });
   const perData = (a, b) => (b.creatoIl || 0) - (a.creatoIl || 0);
 
-  const dati = { notifiche: [], richieste: [], messaggi: [], preferenze: [], prodotti: [], offerte: [] };
+  const dati = { notifiche: [], richieste: [], messaggi: [], preferenze: [], prodotti: [], offerte: [], carrelli: [] };
 
   function renderStatistiche() {
     $('#statNotifiche').textContent = dati.notifiche.filter(n => !n.letta).length;
@@ -137,7 +137,31 @@
     renderStatistiche();
   }
 
+  // Tutto quello che si sa di ciascuno, raccolto per email.
+  function renderAmici() {
+    const amici = new Map();
+    ['preferenze', 'carrelli', 'offerte', 'richieste', 'messaggi'].forEach(c => dati[c].forEach(d => {
+      if (d.email) amici.set(d.email, d.utente);
+    }));
+    const nomi = elenco => elenco.map(x => capoDi(x)?.nome).filter(Boolean).map(esc).join(', ');
+    $('#listaAmici').innerHTML = amici.size ? [...amici].map(([email, nome]) => {
+      const gusti = tipo => nomi(dati.preferenze.filter(d => d.email === email && d.tipo === tipo).map(d => d.prodottoId));
+      const righe = [
+        ['Lo ama', gusti('amo')],
+        ['Mi piace', gusti('mi_piace')],
+        ['Non fa per lui/lei', gusti('no')],
+        ['Nel carrello', nomi((dati.carrelli.find(c => c.email === email)?.voci || []).map(v => v.id))]
+      ].filter(([, v]) => v);
+      return `
+      <li>
+        <strong>${esc(nome)}</strong> <a href="mailto:${esc(email)}">${esc(email)}</a>
+        ${righe.map(([titolo, v]) => `<br><small>${titolo}: ${v}</small>`).join('')}
+      </li>`;
+    }).join('') : '<li class="muted">Ancora nessuno.</li>';
+  }
+
   function renderGusti() {
+    renderAmici();
     $('#tabellaGusti').innerHTML = dati.prodotti.filter(p => !p.venduto).map(p => {
       const di = tipo => dati.preferenze.filter(d => d.prodottoId === p.id && d.tipo === tipo);
       const cella = tipo => {
@@ -229,10 +253,11 @@
 
     Store.riservato(() => {
       Catalogo.ascolta(docs => { dati.prodotti = docs; renderCapi(); renderGusti(); renderOfferte(); });
-      Store.subscribe('offerte', docs => { dati.offerte = docs; renderOfferte(); });
+      Store.subscribe('offerte', docs => { dati.offerte = docs; renderOfferte(); renderAmici(); });
+      Store.subscribe('carrelli', docs => { dati.carrelli = docs; renderAmici(); });
       Store.subscribe('notifiche', docs => { avvisaNuove(docs); dati.notifiche = docs; renderNotifiche(); });
-      Store.subscribe('richieste', docs => { dati.richieste = docs; renderRichieste(); });
-      Store.subscribe('messaggi', docs => { dati.messaggi = docs; renderMessaggi(); });
+      Store.subscribe('richieste', docs => { dati.richieste = docs; renderRichieste(); renderAmici(); });
+      Store.subscribe('messaggi', docs => { dati.messaggi = docs; renderMessaggi(); renderAmici(); });
       Store.subscribe('preferenze', docs => { dati.preferenze = docs; renderGusti(); });
     });
   }

@@ -13,7 +13,7 @@ const Store = (() => {
   }
 
   const CHIAVE_LOCALE = 'luli-shop-dati-v2';
-  const vuoto = () => ({ prodotti: [], preferenze: [], richieste: [], messaggi: [], notifiche: [], offerte: [], vendite: [] });
+  const vuoto = () => ({ prodotti: [], preferenze: [], richieste: [], messaggi: [], notifiche: [], offerte: [], vendite: [], carrelli: [] });
 
   function leggiLocale() {
     try {
@@ -30,19 +30,12 @@ const Store = (() => {
 
   const nuovoId = () => Date.now().toString(36) + Math.random().toString(36).slice(2, 8);
 
-  // Chi sta usando il sito: con Firebase l'id dell'account (anonimo per gli amici),
-  // in prova il nome scritto nel benvenuto.
+  // Chi sta usando il sito: con Firebase l'id dell'account, in prova il nome scritto nel benvenuto.
   const uid = () => remoto ? (auth.currentUser?.uid || '') : (localStorage.getItem('luli-utente') || '');
-
-  // Gli amici entrano senza password, con un account anonimo legato al loro telefono.
-  async function entraComeAmico() {
-    if (!remoto) return;
-    await new Promise(ok => { const stop = auth.onAuthStateChanged(() => { stop(); ok(); }); });
-    if (!auth.currentUser) await auth.signInAnonymously();
-  }
+  const email = () => (remoto && auth.currentUser?.email) || '';
 
   async function add(collezione, dati) {
-    const doc = { ...dati, uid: uid(), creatoIl: Date.now() };
+    const doc = { ...dati, uid: uid(), email: email(), creatoIl: Date.now() };
     if (db) return db.collection(collezione).add(doc);
     const tutti = leggiLocale();
     tutti[collezione].push({ id: nuovoId(), ...doc });
@@ -89,53 +82,70 @@ const Store = (() => {
     };
   }
 
-  // Pagine di Luli: chiama "pronto" solo dopo l'accesso di un account presente nella
-  // collezione 'admins'. In prova non serve accedere.
+  const eLuli = u => !!u && u.emailVerified && u.providerData.some(p => p.providerId === 'google.com') &&
+    String(u.email).toLowerCase() === String(window.LULI_EMAIL).toLowerCase();
+
+  // Va chiamata direttamente da un clic, altrimenti il browser blocca la finestra di Google.
+  function accedi() {
+    const google = new firebase.auth.GoogleAuthProvider();
+    google.setCustomParameters({ prompt: 'select_account' });
+    return auth.signInWithPopup(google);
+  }
+
+  const esci = () => auth.signOut();
+
+  // Dice subito, e a ogni cambio di accesso, chi sta usando il sito:
+  // null finché non è entrato con Google.
+  function seUtente(callback) {
+    if (!remoto) return;
+    auth.onAuthStateChanged(u => callback(u && u.emailVerified ? {
+      uid: u.uid,
+      email: u.email,
+      nome: (u.displayName || u.email.split('@')[0]).slice(0, 30),
+      luli: eLuli(u)
+    } : null));
+  }
+
+  // Pagine di Luli: chiama "pronto" solo dopo l'accesso con la sua email.
+  // In prova non serve accedere.
   function riservato(pronto) {
     if (!remoto) return pronto();
     const porta = document.createElement('dialog');
     porta.className = 'foglio stretto';
     porta.innerHTML = `
-      <form class="modulo">
+      <div class="modulo">
         <h2>Accesso di Luli</h2>
-        <label class="campo">Email<input name="email" type="email" required autocomplete="username"></label>
-        <label class="campo">Password<input name="password" type="password" required autocomplete="current-password"></label>
+        <button class="btn pieno" type="button">Accedi con Google</button>
         <p class="errore" role="alert"></p>
-        <button class="btn pieno" type="submit">Entra</button>
         <a href="index.html">Torna alla vetrina</a>
-      </form>`;
+      </div>`;
     document.body.appendChild(porta);
     porta.addEventListener('cancel', e => e.preventDefault());
     const errore = porta.querySelector('.errore');
     let avviato = false;
 
-    porta.querySelector('form').addEventListener('submit', async e => {
-      e.preventDefault();
+    porta.querySelector('button').addEventListener('click', async () => {
       errore.textContent = '';
-      const f = new FormData(e.target);
       try {
-        await auth.signInWithEmailAndPassword(f.get('email'), f.get('password'));
+        await accedi();
       } catch (err) {
         console.error(err);
-        errore.textContent = 'Email o password non corrette. Riprova.';
+        errore.textContent = 'Accesso non riuscito. Riprova.';
       }
     });
 
-    auth.onAuthStateChanged(async utente => {
+    auth.onAuthStateChanged(utente => {
       if (avviato) return;
-      let autorizzato = false;
-      if (utente && !utente.isAnonymous) {
-        try { autorizzato = (await db.collection('admins').doc(utente.uid).get()).exists; }
-        catch (err) { console.error(err); }
-        if (!autorizzato) errore.textContent = `Questo account non è abilitato. Il suo UID è ${utente.uid}`;
-      }
-      if (autorizzato) {
+      if (eLuli(utente)) {
         avviato = true;
         if (porta.open) porta.close();
         pronto();
-      } else if (!porta.open) porta.showModal();
+        return;
+      }
+      if (utente && !utente.isAnonymous) errore.textContent = 'Questo account non è quello di Luli.';
+      if (!porta.open) porta.showModal();
     });
   }
 
-  return { remoto, mode: db ? 'Firebase' : 'prova (solo questo browser)', uid, entraComeAmico, riservato, add, set, remove, subscribe };
+  return { remoto, mode: db ? 'Firebase' : 'prova (solo questo browser)', uid, email, accedi, esci, seUtente, riservato, add, set, remove, subscribe };
 })();
