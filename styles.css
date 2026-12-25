@@ -93,13 +93,17 @@ input:focus, select:focus, textarea:focus { border-color: var(--blu); }
 .stanga { position: relative; margin-top: clamp(20px, 4vw, 40px); }
 .stanga::before { content: ""; position: absolute; inset: 14px 0 auto; height: 6px; background: var(--inchiostro); }
 .stanga-scorri { display: flex; gap: clamp(14px, 2vw, 28px); overflow-x: auto; padding: 0 var(--lati) 40px; scroll-snap-type: x proximity; scroll-padding-inline: var(--lati); scrollbar-width: thin; scrollbar-color: var(--linea) transparent; }
-.appeso { position: relative; flex: 0 0 clamp(160px, 17vw, 240px); margin: 0; padding: 62px 0 0; border: 0; background: none; transform-origin: 50% 0; scroll-snap-align: start; }
-/* la gruccia: gancio e spalle */
-.appeso::before { content: ""; position: absolute; top: 2px; left: calc(50% - 11px); width: 22px; height: 24px; border: 3px solid var(--inchiostro); border-bottom-color: transparent; border-left-color: transparent; border-radius: 50%; transform: rotate(-20deg); }
-.appeso::after { content: ""; position: absolute; top: 24px; left: 14%; right: 14%; height: 38px; background: var(--inchiostro);
-  clip-path: polygon(50% 0, 100% 90%, 99% 100%, 50% 14%, 1% 100%, 0 90%); }
+.appeso { position: relative; display: block; align-self: flex-start; flex: 0 0 clamp(160px, 17vw, 240px); margin: 0; padding: 0; border: 0; background: none; transform-origin: 50% 0; scroll-snap-align: start; }
+.appeso .foto { position: relative; z-index: 1; display: block; margin-top: 40px; }
+.appeso.con-gruccia.con-sfondo .foto { margin-top: 68px; }
 .appeso img { width: 100%; aspect-ratio: 4 / 5; object-fit: cover; border-radius: 4px; box-shadow: 0 18px 24px -16px rgba(22, 27, 51, 0.55); }
+.appeso:not(.con-sfondo) img { aspect-ratio: auto; height: auto; }
 .appeso .cartellino { position: absolute; right: 8px; bottom: -14px; rotate: -6deg; }
+/* gruccia: nei capi scontornati le spalle restano dietro */
+.gruccia { position: absolute; top: 6px; left: 0; width: 100%; height: 64px; overflow: visible; fill: none; stroke: var(--inchiostro); stroke-width: 3; stroke-linecap: round; stroke-linejoin: round; }
+/* mollette per gonne e pantaloni */
+.pinza { position: absolute; z-index: 2; top: 4px; width: 16px; margin-left: -8px; background: var(--giallo); border: 2px solid var(--inchiostro); border-radius: 5px 5px 8px 8px; }
+.pinza::after { content: ""; position: absolute; left: 1px; right: 1px; top: 45%; height: 6px; border-radius: 3px; background: var(--inchiostro); }
 
 /* cartellino del prezzo, con il suo foro */
 .cartellino { display: inline-flex; align-items: center; gap: 7px; flex-shrink: 0; padding: 3px 12px 3px 16px; background: var(--giallo);
@@ -283,6 +287,24 @@ a.stat:hover { background: var(--blu-chiaro); }
 .foto-azioni { display: flex; gap: 4px; margin-top: 6px; }
 .foto-azioni button { flex: 1; min-height: 32px; border: 1px solid var(--linea); border-radius: 6px; background: var(--carta); }
 .foto-azioni button:disabled { opacity: 0.35; cursor: default; }
+
+/* ----- Capi senza sfondo ----- */
+/* Le riconosce dal formato (vedi catalogo.js): intere, non ritagliate, con l'ombra sulla sagoma */
+:is(.appeso, .capo-foto, .tipo, .gusto, .miniature, .riga, .foto-item) img:is([src^="data:image/webp"], [src^="data:image/png"]),
+img.scheda-foto:is([src^="data:image/webp"], [src^="data:image/png"]) { object-fit: contain; border-radius: 0; box-shadow: none; }
+:is(.appeso, .capo-foto, .tipo) img:is([src^="data:image/webp"], [src^="data:image/png"]),
+img.scheda-foto:is([src^="data:image/webp"], [src^="data:image/png"]) {
+  filter: drop-shadow(0 2px 3px rgba(22, 27, 51, 0.25)) drop-shadow(0 12px 14px rgba(22, 27, 51, 0.3)); }
+.appeso img:is([src^="data:image/webp"], [src^="data:image/png"]) { object-position: center top; }
+:is(.capo-foto, .tipo) img:is([src^="data:image/webp"], [src^="data:image/png"]),
+img.scheda-foto:is([src^="data:image/webp"], [src^="data:image/png"]) { padding: 16px; }
+
+/* Sfoglia per tipo: il capo scontornato sta su fondo chiaro, il colore resta dietro la scritta */
+.tipo:has(img:is([src^="data:image/webp"], [src^="data:image/png"])) { background: var(--carta); color: inherit; }
+.tipo:has(img:is([src^="data:image/webp"], [src^="data:image/png"])) .tipo-testo { background: var(--giallo); }
+.tipo.tono-1:has(img:is([src^="data:image/webp"], [src^="data:image/png"])) .tipo-testo { background: var(--blu); color: #fff; }
+.tipo.tono-2:has(img:is([src^="data:image/webp"], [src^="data:image/png"])) .tipo-testo { background: var(--rosso); color: #fff; }
+.tipo.tono-3:has(img:is([src^="data:image/webp"], [src^="data:image/png"])) .tipo-testo { background: var(--verde); }
 
 /* ----- Schermi piccoli ----- */
 /* Con il tasto di Luli in testata, sugli schermi medi i link non ci stanno */

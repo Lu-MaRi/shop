@@ -73,22 +73,52 @@ const Catalogo = (() => {
     setTimeout(() => t.remove(), 3000);
   }
 
-  // Ridimensiona la foto (JPEG, di base max 1000px) così sta comodamente nel database.
+  // Il rettangolo che contiene il capo in una foto senza sfondo; null se la foto è piena.
+  function ritaglio(img) {
+    const scala = Math.min(1, 1000 / Math.max(img.width, img.height));
+    const c = document.createElement('canvas');
+    c.width = Math.round(img.width * scala);
+    c.height = Math.round(img.height * scala);
+    const ctx = c.getContext('2d', { willReadFrequently: true });
+    ctx.drawImage(img, 0, 0, c.width, c.height);
+    const punti = ctx.getImageData(0, 0, c.width, c.height).data;
+    let vuoti = 0, x0 = c.width, y0 = c.height, x1 = -1, y1 = -1;
+    for (let y = 0; y < c.height; y++) {
+      for (let x = 0; x < c.width; x++) {
+        const alfa = punti[(y * c.width + x) * 4 + 3];
+        if (alfa < 16) { vuoti++; continue; }
+        x0 = Math.min(x0, x); x1 = Math.max(x1, x);
+        y0 = Math.min(y0, y); y1 = Math.max(y1, y);
+      }
+    }
+    // Qualche pixel trasparente (angoli stondati) non basta a dire che il capo è scontornato
+    if (vuoti < c.width * c.height * 0.03 || x1 < 0) return null;
+    return { x: x0 / scala, y: y0 / scala, w: (x1 - x0 + 1) / scala, h: (y1 - y0 + 1) / scala };
+  }
+
+  // Ridimensiona la foto (di base max 1000px) così sta comodamente nel database.
+  // Le foto piene diventano JPEG. Quelle senza sfondo restano trasparenti (WebP, o PNG
+  // dove il browser non lo sa scrivere), tagliate a filo del capo: lo stile le riconosce
+  // dal formato e mette l'ombra sulla sagoma.
   function ridimensiona(sorgente, lato = 1000, qualita = 0.82) {
     return new Promise((resolve, reject) => {
       const url = typeof sorgente === 'string' ? sorgente : URL.createObjectURL(sorgente);
       const img = new Image();
       img.onload = () => {
-        const scala = Math.min(1, lato / Math.max(img.width, img.height));
+        const taglio = ritaglio(img);
+        const r = taglio || { x: 0, y: 0, w: img.width, h: img.height };
+        const scala = Math.min(1, lato / Math.max(r.w, r.h));
         const c = document.createElement('canvas');
-        c.width = Math.round(img.width * scala);
-        c.height = Math.round(img.height * scala);
+        c.width = Math.max(1, Math.round(r.w * scala));
+        c.height = Math.max(1, Math.round(r.h * scala));
         const ctx = c.getContext('2d');
-        ctx.fillStyle = '#fff';
-        ctx.fillRect(0, 0, c.width, c.height);
-        ctx.drawImage(img, 0, 0, c.width, c.height);
+        if (!taglio) {
+          ctx.fillStyle = '#fff';
+          ctx.fillRect(0, 0, c.width, c.height);
+        }
+        ctx.drawImage(img, r.x, r.y, r.w, r.h, 0, 0, c.width, c.height);
         URL.revokeObjectURL(url);
-        resolve(c.toDataURL('image/jpeg', qualita));
+        resolve(c.toDataURL(taglio ? 'image/webp' : 'image/jpeg', qualita));
       };
       img.onerror = () => { URL.revokeObjectURL(url); reject(new Error('Immagine non leggibile')); };
       img.src = url;
@@ -110,7 +140,7 @@ const Catalogo = (() => {
     return Promise.all(fotos.map(async src => {
       if (!caricata(src) || src.length <= quota) return src;
       let leggera = src;
-      for (const [lato, qualita] of [[1000, 0.7], [900, 0.65], [800, 0.6], [700, 0.55], [600, 0.5]]) {
+      for (const [lato, qualita] of [[1000, 0.7], [900, 0.65], [800, 0.6], [700, 0.55], [600, 0.5], [500, 0.5], [400, 0.5]]) {
         leggera = await ridimensiona(src, lato, qualita);
         if (leggera.length <= quota) break;
       }

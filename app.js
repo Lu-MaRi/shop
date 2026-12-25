@@ -45,19 +45,95 @@
   const toast = Catalogo.toast;
 
   /* ---------- Stanga e catalogo ---------- */
+  // Scarpe e accessori non si appendono: stanno nel catalogo e in "Sfoglia per tipo".
+  const NON_APPESI = /scarp|stival|sneaker|sandal|anfib|accessor|bors|zain|cintur|cappell|sciarp|gioiell|occhial/i;
+  // Gonne e pantaloni si appendono con le mollette, tutto il resto con la gruccia.
+  const CON_PINZE = /pantalon|gonn|jeans|short|bermuda|legging/i;
+  const scontornata = src => /^data:image\/(webp|png)/.test(src);
+
   function renderStanga() {
-    const lista = visibili().slice(0, 9);
+    const lista = visibili().filter(p => !NON_APPESI.test(p.categoria)).slice(0, 9);
     $('.stanga').hidden = state.caricato && !lista.length;
-    const chiave = lista.map(p => p.id + p.img + p.prezzo).join();
+    const chiave = lista.map(p => p.id + p.img + p.prezzo + p.categoria).join();
     if ($('#stanga').dataset.chiave === chiave) return;
     $('#stanga').dataset.chiave = chiave;
-    $('#stanga').innerHTML = lista.map(p => `
-      <button class="appeso" data-apri="${esc(p.id)}" aria-label="${esc(p.nome)}, ${euro(p.prezzo)}">
-        <img src="${esc(p.img)}" alt="" draggable="false">
-        <span class="cartellino">${euro(p.prezzo)}</span>
-      </button>`).join('');
+    $('#stanga').innerHTML = lista.map(p => {
+      const pinze = CON_PINZE.test(p.categoria);
+      return `
+      <button class="appeso ${pinze ? 'con-pinze' : 'con-gruccia'}${scontornata(p.img) ? '' : ' con-sfondo'}" data-apri="${esc(p.id)}" aria-label="${esc(p.nome)}, ${euro(p.prezzo)}">
+        ${pinze ? '<span class="pinza"></span><span class="pinza"></span>' : '<svg class="gruccia" aria-hidden="true"><path/></svg>'}
+        <span class="foto">
+          <img src="${esc(p.img)}" alt="" draggable="false">
+          <span class="cartellino">${euro(p.prezzo)}</span>
+        </span>
+      </button>`;
+    }).join('');
+    $$('#stanga img').forEach(img => img.addEventListener('load', () => appendi(img.closest('.appeso'))));
+    $$('#stanga .appeso').forEach(appendi);
     Moto.stanga();
   }
+
+  // La sagoma di un capo scontornato, misurata su una copia larga 100 punti.
+  // 'inizio' è dove comincia il capo vero: il gancetto sottile rimasto nella foto non conta.
+  function sagoma(img) {
+    const c = document.createElement('canvas');
+    c.width = 100;
+    c.height = Math.max(1, Math.round(100 * img.naturalHeight / img.naturalWidth));
+    const ctx = c.getContext('2d', { willReadFrequently: true });
+    ctx.drawImage(img, 0, 0, c.width, c.height);
+    const punti = ctx.getImageData(0, 0, c.width, c.height).data;
+    const pieno = (x, y) => punti[(y * c.width + x) * 4 + 3] > 40;
+    const colonne = [...Array(100).keys()];
+    let inizio = 0;
+    while (inizio < c.height && colonne.filter(x => pieno(x, inizio)).length < 15) inizio++;
+    if (inizio === c.height) return null;
+    // per ogni colonna, il primo punto pieno da 'inizio' in giù
+    const alto = colonne.map(x => {
+      let y = inizio;
+      while (y < c.height && !pieno(x, y)) y++;
+      return y < c.height ? y : Infinity;
+    });
+    const primi = colonne.filter(x => alto[x] < inizio + c.height * 0.08);
+    const sx = primi[0], dx = primi[primi.length - 1];
+    const x = Math.round((sx + dx) / 2);
+    return { x, inizio, alto, colletto: Number.isFinite(alto[x]) ? alto[x] : inizio,
+      vita: [sx + (dx - sx) * 0.12, dx - (dx - sx) * 0.12] };
+  }
+
+  // Appende il capo: misura gancio e mollette sulla larghezza della scheda.
+  function appendi(el) {
+    const img = el.querySelector('img');
+    const foto = el.querySelector('.foto');
+    const w = el.clientWidth;
+    if (!w) return;
+    const conSfondo = el.classList.contains('con-sfondo');
+    const s = !conSfondo && img.complete && img.naturalWidth ? sagoma(img) : null;
+    const punto = w / 100;
+    const pinze = el.querySelectorAll('.pinza');
+    // Il capo scontornato sale finché il colletto copre la cima della gruccia
+    // (o la vita arriva sotto le mollette); quello che sta sopra viene tagliato.
+    if (s) {
+      foto.style.marginTop = (pinze.length ? 36 - s.inizio * punto : 28 - s.colletto * punto) + 'px';
+      img.style.clipPath = `inset(${s.inizio * punto}px -40px -40px -40px)`;
+    }
+    pinze.forEach((p, i) => {
+      p.style.left = (s ? s.vita[i] * punto : [0.3, 0.7][i] * w) + 'px';
+      p.style.height = '40px';
+    });
+    const gruccia = el.querySelector('.gruccia path');
+    if (!gruccia) return;
+    const x = s ? s.x * punto : w / 2;
+    let spalle = w * (conSfondo ? 0.36 : 0.3);
+    // dietro il capo: le spalle si stringono finché restano tutte coperte
+    const coperte = () => [-1, 1].every(verso => [0.25, 0.5, 0.75, 1].every(t => {
+      const col = Math.round((x + verso * spalle * t) / punto);
+      return (s.alto[col] - s.colletto) * punto <= 28 * t - 5;
+    }));
+    if (s) while (spalle > w * 0.08 && !coperte()) spalle -= w * 0.02;
+    gruccia.setAttribute('d',
+      `M${x - 7} 12C${x - 9} -1 ${x + 9} -1 ${x + 7} 11C${x + 6} 18 ${x} 17 ${x} 26V30M${x - spalle} 58L${x} 30L${x + spalle} 58`);
+  }
+  addEventListener('resize', () => $$('#stanga .appeso').forEach(appendi));
 
   function renderFiltri() {
     const categorie = ['Tutti', ...new Set(visibili().map(p => p.categoria))];
@@ -122,7 +198,9 @@
     visibili().forEach(p => (gruppi[p.categoria] ||= []).push(p));
     const categorie = Object.keys(gruppi);
     $('#tipi').hidden = categorie.length === 0;
-    Giostra.mostra(categorie.map((c, i) => ({ categoria: c, n: gruppi[c].length, img: gruppi[c][0].img, tono: i % 4 })));
+    // Scarpe e accessori non stanno sulla stanga: qui partono per primi e tornano più spesso.
+    categorie.sort((a, b) => NON_APPESI.test(b) - NON_APPESI.test(a));
+    Giostra.mostra(categorie.map((c, i) => ({ categoria: c, n: gruppi[c].length, img: gruppi[c][0].img, tono: i % 4, spesso: NON_APPESI.test(c) })));
   }
 
   function renderGusti() {

@@ -14,6 +14,8 @@ const Giostra = (() => {
   let posto = 0;       // prossimo rettangolo da ribaltare
   let prossima = 0;    // prossima categoria della fila
   let firma = '';
+  let giro = 0;        // un ribaltamento sì e uno no tocca alle categorie "spesso"
+  const ultima = [-1, -1];
   let inPausa = false; // scelta con il pulsante
   let sopra = false;   // mouse o dito sulla striscia
   let inVista = false;
@@ -67,9 +69,13 @@ const Giostra = (() => {
     const el = box().children[posto];
     if (!el || el === document.activeElement) return;
 
-    // la prima categoria della fila che non è già in mostra
-    while (mostrate.includes(prossima)) prossima = (prossima + 1) % voci.length;
-    const indice = prossima;
+    // tra quelle non in mostra, a turno una "spesso" e una delle altre
+    const libere = voci.map((_, i) => i).filter(i => !mostrate.includes(i));
+    const tocca = giro++ % 2 === 0 ? 1 : 0;
+    const gruppo = libere.filter(i => Number(!!voci[i].spesso) === tocca);
+    const scelta = gruppo.length ? gruppo : libere;
+    const indice = scelta.find(i => i > ultima[tocca]) ?? scelta[0];
+    ultima[tocca] = indice;
     mostrate[posto] = indice;
     prossima = (indice + 1) % voci.length;
     posto = (posto + 1) % mostrate.length;
