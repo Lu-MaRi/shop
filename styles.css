@@ -34,7 +34,7 @@ button, input, select, textarea { font: inherit; color: inherit; }
 button { cursor: pointer; }
 :focus-visible { outline: 3px solid var(--blu); outline-offset: 3px; }
 .muted { color: var(--tenue); }
-.ico { width: 1.25em; height: 1.25em; flex-shrink: 0; vertical-align: -0.25em; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
+.ico { display: inline-block; width: 1.4em; height: 1.4em; flex-shrink: 0; vertical-align: -0.35em; background: currentColor; -webkit-mask: var(--linea-ico) center / contain no-repeat; mask: var(--linea-ico) center / contain no-repeat; }
 
 /* ----- Bottoni e campi ----- */
 .btn { display: inline-flex; align-items: center; justify-content: center; gap: 8px; min-height: 48px; padding: 10px 24px;
@@ -159,9 +159,20 @@ input:focus, select:focus, textarea:focus { border-color: var(--blu); }
 .pref { display: inline-flex; align-items: center; justify-content: center; gap: 6px; min-width: 44px; height: 44px; padding: 0 10px; border: 1.5px solid var(--linea); border-radius: 999px; background: transparent; }
 .pref:hover { border-color: var(--inchiostro); }
 .pref:active { transform: scale(0.94); }
-.pref[aria-pressed="true"] { background: var(--rosso); border-color: var(--rosso); color: #fff; }
-.pref[data-pref="no"][aria-pressed="true"] { background: var(--inchiostro); border-color: var(--inchiostro); }
-.pref[data-pref="mi_piace"][aria-pressed="true"] .ico { fill: currentColor; }
+.pref[aria-pressed="true"] { background: var(--carta); border: 2px solid var(--blu); }
+.pref .ico, .barra .ico { width: 1.6em; height: 1.6em; }
+.pref .ico, .barra .ico, .tondo .ico, .ricerca .ico { background-color: var(--blu); }
+.pref[aria-pressed="true"] .ico { background: var(--piena-ico) center / contain no-repeat; -webkit-mask: none; mask: none; }
+/* il tasto in testata: giallo da fuori, dopo l'accesso solo la faccia bianca */
+#accessoTestata { background: var(--giallo); border-color: var(--giallo); }
+#accessoTestata, .facce button { padding: 0; }
+#accessoTestata img, .facce img { width: 40px; height: 40px; max-width: none; object-fit: contain; }
+.facce img { width: 72px; height: 72px; }
+#accessoTestata.dentro { background: transparent; border-color: transparent; }
+#accessoTestata.dentro img { width: 46px; height: 46px; }
+.facce { display: grid; grid-template-columns: repeat(3, 1fr); gap: 12px; justify-items: center; }
+.facce button { width: 84px; height: 84px; padding: 4px; border: 4px solid var(--blu); border-radius: 50%; background: var(--blu); }
+.facce button[aria-pressed="true"] { border-color: var(--giallo); }
 .vuoto { padding: 40px 0; text-align: center; }
 
 /* ----- Gusti, messaggi ----- */

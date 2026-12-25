@@ -410,6 +410,53 @@
     $$('[data-risposte]').forEach(el => { el.hidden = !nuove; el.textContent = nuove; });
   }
 
+  /* ---------- Faccia del profilo ---------- */
+  const facciaACaso = 1 + Math.floor(Math.random() * 9);
+  // Quella scelta; finché non si sceglie, una fissa per ogni persona.
+  const facciaMia = () => state.faccia ||
+    (!Store.remoto && Number(localStorage.getItem('luli-faccia'))) ||
+    1 + [...Store.uid()].reduce((s, c) => s + c.charCodeAt(0), 0) % 9;
+
+  const segnaFaccia = () => $$('[data-faccia]').forEach(b => b.setAttribute('aria-pressed', Number(b.dataset.faccia) === facciaMia()));
+
+  function scegliFaccia() {
+    let dlg = $('#facce');
+    if (!dlg) {
+      document.body.insertAdjacentHTML('beforeend', `
+        <dialog class="foglio stretto" id="facce" aria-labelledby="titoloFacce">
+          <div class="modulo">
+            <h2 id="titoloFacce">Scegli la tua faccia</h2>
+            <div class="facce">${[1, 2, 3, 4, 5, 6, 7, 8, 9].map(n =>
+              `<button type="button" data-faccia="${n}" aria-label="Faccia ${n}"><img src="img/faccia-${n}-bianca.png" alt=""></button>`).join('')}</div>
+            <button class="btn pieno largo" type="button" data-fatto>Fatto</button>
+            <button class="link-btn" type="button" data-esci>Esci dal profilo</button>
+          </div>
+        </dialog>`);
+      dlg = $('#facce');
+      dlg.addEventListener('click', e => {
+        if (e.target.closest('[data-fatto]')) return dlg.close();
+        if (e.target.closest('[data-esci]')) return $('#accesso').click();
+        const b = e.target.closest('[data-faccia]');
+        if (!b) return;
+        // Prima di aver letto il carrello salvato non si scrive, per non svuotarlo.
+        if (Store.remoto && !state.carrelloLetto) return toast('Un attimo, sto ancora caricando il profilo.');
+        state.faccia = Number(b.dataset.faccia);
+        if (Store.remoto) {
+          Store.set('carrelli', Store.uid(),
+            { uid: Store.uid(), email: Store.email(), utente: state.utente, voci: state.carrello, faccia: state.faccia })
+            .catch(err => {
+              console.error(err);
+              toast('Faccia non salvata. Controlla la connessione.');
+            });
+        } else localStorage.setItem('luli-faccia', state.faccia);
+        segnaFaccia();
+        renderTutto();
+      });
+    }
+    segnaFaccia();
+    dlg.showModal();
+  }
+
   function renderTutto() {
     renderStanga();
     renderTipi();
@@ -423,11 +470,10 @@
     $('#accesso').textContent = !state.utente ? 'Accedi'
       : Store.remoto ? `Esci (${state.email})` : `Non sei ${state.utente}? Cambia nome.`;
     $('#accesso').hidden = !Store.remoto && !state.utente;
-    // Tasto tondo: l'omino se si è fuori, l'iniziale del nome se si è dentro.
+    // Tasto tondo: da fuori una faccia a caso su azzurro; dentro la propria, bianca su blu.
     const tondo = $('#accessoTestata');
-    if (state.utente) tondo.textContent = state.utente.charAt(0).toUpperCase();
-    else tondo.innerHTML = ico('persona');
-    tondo.title = state.utente ? `Esci (${state.utente})` : 'Accedi';
+    tondo.innerHTML = `<img src="img/faccia-${state.utente ? facciaMia() + '-bianca' : facciaACaso}.png" alt="">`;
+    tondo.title = state.utente ? `${state.utente}: scegli la tua faccia o esci` : 'Accedi';
     tondo.setAttribute('aria-label', tondo.title);
     tondo.classList.toggle('dentro', !!state.utente);
     $('#accessoTestata').hidden = $('#accesso').hidden;
@@ -715,8 +761,7 @@
     });
 
     $('#accessoTestata').addEventListener('click', () => {
-      // Un tocco sul tondo non deve far uscire per sbaglio.
-      if (state.utente && !confirm(`Vuoi uscire, ${state.utente}?`)) return;
+      if (state.utente) return scegliFaccia();
       $('#accesso').click();
     });
     $('#accesso').addEventListener('click', async () => {
@@ -760,7 +805,10 @@
       }, { mio: true }),
       ...(!Store.remoto ? [] : [Store.subscribe('carrelli', docs => {
         state.carrello = soloDisponibili(docs[0]?.voci || []);
+        state.faccia = docs[0]?.faccia || 0;
+        state.carrelloLetto = true;
         renderCarrello();
+        renderTutto();
         // Con Firebase l'azione in sospeso parte solo ora, per non sovrascrivere il carrello salvato.
         if (Store.remoto && dopoIlNome) {
           const azione = dopoIlNome;
@@ -780,7 +828,7 @@
       if (!u) {
         ascolti.forEach(stop => stop());
         ascolti = [];
-        Object.assign(state, { preferenze: {}, carrello: [], messaggi: [], richieste: [], offerte: [] });
+        Object.assign(state, { faccia: 0, carrelloLetto: false, preferenze: {}, carrello: [], messaggi: [], richieste: [], offerte: [] });
       }
       renderTutto();
       if (u) ascoltaMiei();
