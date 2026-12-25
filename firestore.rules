@@ -6,7 +6,7 @@ service cloud.firestore {
     // Luli = chi è entrato con Google usando la sua email
     function luli() {
       return autenticato()
-        && request.auth.token.email == 'lucianomveccia@gmail.com'
+        && request.auth.token.email in ['lucianomveccia@gmail.com', 'paola.fatigato@gmail.com']
         && request.auth.token.email_verified == true
         && request.auth.token.firebase.sign_in_provider == 'google.com';
     }
@@ -71,10 +71,6 @@ service cloud.firestore {
       allow create: if nuovaOfferta();
       allow update: if luli() || (mio() && (nuovaOfferta() || rispostaAlRilancio()));
       allow delete: if luli();
-    }
-    // Chi ha comprato e a quanto: lo vede solo Luli.
-    match /vendite/{id} {
-      allow read, write: if luli();
     }
     match /messaggi/{id} {
       allow read: if luli() || mio();

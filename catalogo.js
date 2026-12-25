@@ -1,4 +1,4 @@
-// Gestione dei capi condivisa da vetrina, pannello di Luli e archivio.
+// Gestione dei capi condivisa da vetrina e pannello di Luli.
 // I capi vivono nella collezione 'prodotti' dello store. Al primo avvio, se la collezione
 // è vuota, vengono caricati i capi di esempio di data.js.
 const Catalogo = (() => {
@@ -8,7 +8,7 @@ const Catalogo = (() => {
 
   // I capi di esempio si caricano da soli in prova; con Firebase li carica Luli dal pannello.
   function semina() {
-    return Promise.all(PRODOTTI.map((p, i) => Store.set('prodotti', p.id, { ...p, ordine: i, venduto: false })));
+    return Promise.all(PRODOTTI.map((p, i) => Store.set('prodotti', p.id, { ...p, ordine: i })));
   }
 
   function ascolta(callback) {
@@ -24,60 +24,21 @@ const Catalogo = (() => {
   function salva(esistente, campi) {
     if (esistente) return Store.set('prodotti', esistente.id, campi);
     const id = 'capo-' + Date.now().toString(36) + Math.random().toString(36).slice(2, 6);
-    return Store.set('prodotti', id, { ...campi, venduto: false, ordine: -Date.now() });
+    return Store.set('prodotti', id, { ...campi, ordine: -Date.now() });
   }
 
-  function setVenduto(id, venduto) {
-    return Store.set('prodotti', id, { venduto, vendutoIl: venduto ? Date.now() : null });
-  }
-
-  function elimina(p) {
-    if (!confirm(`Eliminare per sempre "${p.nome}"? Non si può annullare.`)) return;
-    Store.remove('vendite', p.id)
-      .then(() => Store.remove('prodotti', p.id))
-      .then(() => toast('Capo eliminato'));
-  }
-
-  // A chi e a quanto: resta in 'vendite', che vede solo Luli (i capi invece sono pubblici).
-  // Il capo passa in archivio solo quando lei salva.
-  function apriVendita(p, { acquirente = '', prezzo = p.prezzo, nomi = [] } = {}) {
-    let dlg = document.querySelector('#dlgVendita');
-    if (!dlg) {
-      dlg = document.createElement('dialog');
-      dlg.id = 'dlgVendita';
-      dlg.className = 'foglio stretto';
-      document.body.appendChild(dlg);
+  // Cancella il capo dal sito, con le sue foto. Risolve true se è stato eliminato.
+  async function elimina(p) {
+    if (!confirm(`Eliminare per sempre "${p.nome}"? Non si può annullare.`)) return false;
+    try {
+      await Store.remove('prodotti', p.id);
+    } catch (err) {
+      console.error(err);
+      toast('Capo non eliminato, riprova');
+      return false;
     }
-    dlg.innerHTML = `
-      <form class="modulo">
-        <h2>${p.venduto ? 'Dati della vendita' : 'Venduto!'}</h2>
-        <p class="muted">${esc(p.nome)}, in vetrina a ${Number(p.prezzo) || 0} €</p>
-        <label class="campo">A chi<input name="acquirente" required maxlength="60" value="${esc(acquirente)}" list="nomiAmici" autocomplete="off"></label>
-        <datalist id="nomiAmici">${[...new Set(nomi)].map(n => `<option value="${esc(n)}">`).join('')}</datalist>
-        <label class="campo">A quanto (€)<input name="prezzo" type="number" min="0" step="0.5" required value="${esc(prezzo)}"></label>
-        <div class="form-actions">
-          <button class="btn piccolo" type="button" data-annulla>Annulla</button>
-          <button class="btn pieno piccolo" type="submit">Salva</button>
-        </div>
-      </form>`;
-    dlg.querySelector('[data-annulla]').onclick = () => dlg.close();
-    dlg.querySelector('form').onsubmit = async e => {
-      e.preventDefault();
-      const f = new FormData(e.target);
-      const chi = String(f.get('acquirente')).trim();
-      if (!chi) return toast('Scrivi a chi lo hai venduto');
-      try {
-        await Store.set('vendite', p.id, { acquirente: chi, prezzo: Math.max(0, Number(f.get('prezzo')) || 0) });
-        if (!p.venduto) await setVenduto(p.id, true);
-        dlg.close();
-        toast(p.venduto ? 'Vendita aggiornata' : "Capo spostato nell'archivio");
-      } catch (err) {
-        console.error(err);
-        toast('Errore nel salvataggio, riprova');
-      }
-    };
-    dlg.showModal();
-    dlg.querySelector('input[name="acquirente"]').focus();
+    toast('Capo eliminato');
+    return true;
   }
 
   // Il contenitore è un popover, così gli avvisi stanno sopra anche alle finestre aperte.
@@ -237,5 +198,5 @@ const Catalogo = (() => {
     dlg.querySelector('input[name="nome"]').focus();
   }
 
-  return { ascolta, semina, salva, setVenduto, elimina, apriForm, apriVendita, toast };
+  return { ascolta, semina, salva, elimina, apriForm, toast };
 })();

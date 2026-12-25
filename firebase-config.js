@@ -9,8 +9,8 @@ window.FIREBASE_CONFIG = {
   appId: "1:955379516738:web:c6eef99372d18d9dd174db"
 };
 
-// L'unico account Google che gestisce il negozio. Se cambia, va cambiato anche in firestore.rules.
-window.LULI_EMAIL = "lucianomveccia@gmail.com";
+// Gli account Google che gestiscono il negozio. Se cambiano, vanno cambiati anche in firestore.rules.
+window.LULI_EMAIL = ["lucianomveccia@gmail.com", "paola.fatigato@gmail.com"];
 
 // 2) Facoltativo: numero WhatsApp di Luli con prefisso, solo cifre (es. "393331234567").
 //    Se lo scrivi, dopo una richiesta o un messaggio compare "Avvisa Luli su WhatsApp".

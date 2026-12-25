@@ -17,20 +17,7 @@
   --uscita: cubic-bezier(0.16, 1, 0.3, 1);
 }
 
-/* PROVA COLORI: palette alternative */
-:root[data-palette="prugna"] {
-  --parete: #f1ecef; --carta: #fdfbfc; --inchiostro: #2a1626; --tenue: #5e4a59; --linea: #d8ccd4;
-  --blu: #651d4c; --blu-chiaro: #822a63; --giallo: #ffabc0; --rosso: #b23a12; --verde: #cbdc9c;
-}
-:root[data-palette="bosco"] {
-  --parete: #e8ede9; --carta: #fafcfa; --inchiostro: #14261d; --tenue: #47594f; --linea: #c6d1c9;
-  --blu: #1e4d38; --blu-chiaro: #2a664b; --giallo: #ffa45c; --rosso: #a3352a; --verde: #bcd3ea;
-}
-.prova-colori { position: fixed; left: 12px; bottom: 12px; z-index: 20; display: flex; gap: 4px; padding: 6px; border-radius: 999px; background: #fff; box-shadow: 0 8px 24px -8px rgba(0,0,0,.35); }
-.prova-colori button { display: flex; align-items: center; gap: 6px; padding: 6px 12px; border: 2px solid transparent; border-radius: 999px; background: none; color: #111; font-size: .85rem; font-weight: 600; }
-.prova-colori button[aria-pressed="true"] { border-color: #111; }
-.prova-colori i { width: 14px; height: 14px; border-radius: 50%; }
-@media (max-width: 700px) { .prova-colori { left: 50%; translate: -50% 0; bottom: 76px; } .toasts { bottom: 136px !important; } }
+
 
 * { box-sizing: border-box; }
 [hidden] { display: none !important; }
@@ -78,6 +65,7 @@ input:focus, select:focus, textarea:focus { border-color: var(--blu); }
   padding: 10px var(--lati); background: var(--parete); border-bottom: 1px solid var(--linea); }
 .logo { font: 800 1.5rem var(--titoli); font-stretch: 75%; color: var(--blu); text-decoration: none; }
 .nav { display: flex; gap: 28px; }
+.testata-azioni { display: flex; align-items: center; gap: 8px; }
 .nav a { color: var(--inchiostro); font-weight: 500; text-decoration: none; }
 .nav a:hover { text-decoration: underline; }
 .conta, .pallino { display: inline-grid; place-items: center; min-width: 22px; height: 22px; padding: 0 6px; border-radius: 999px;
@@ -252,7 +240,7 @@ body:has(dialog[open]) { overflow: hidden; }
 /* ----- Barra in basso (solo telefono) ----- */
 .barra { display: none; }
 
-/* ----- Pannello di Luli e archivio ----- */
+/* ----- Pannello di Luli ----- */
 .admin-top { padding: 32px var(--lati) 0; }
 .admin-top h1 { font-size: clamp(2.2rem, 5vw, 3.5rem); font-stretch: 75%; color: var(--blu); }
 .admin-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 20px; padding: 20px var(--lati) 60px; align-items: start; }

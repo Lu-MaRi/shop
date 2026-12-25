@@ -17,13 +17,11 @@
     $('#statOfferte').textContent = dati.offerte.filter(daValutare).length;
     $('#statRichieste').textContent = dati.richieste.filter(r => r.stato === 'nuova').length;
     $('#statMessaggi').textContent = dati.messaggi.filter(m => !m.risposta).length;
-    $('#statArchivio').textContent = dati.prodotti.filter(p => p.venduto).length;
   }
 
   function renderCapi() {
-    const attivi = dati.prodotti.filter(p => !p.venduto);
     $('#caricaEsempi').hidden = dati.prodotti.length > 0;
-    $('#listaCapi').innerHTML = attivi.length ? attivi.map(p => `
+    $('#listaCapi').innerHTML = dati.prodotti.length ? dati.prodotti.map(p => `
       <li>
         <div class="item-row">
           <div class="cap-info">
@@ -33,7 +31,6 @@
           </div>
           <div class="cap-actions">
             <button class="btn piccolo" data-modifica="${esc(p.id)}">Modifica</button>
-            <button class="btn pieno piccolo" data-venduto="${esc(p.id)}">Venduto</button>
             <button class="btn piccolo pericolo" data-elimina="${esc(p.id)}">Elimina</button>
           </div>
         </div>
@@ -42,13 +39,13 @@
   }
 
   const capoDi = id => dati.prodotti.find(p => p.id === id);
-  const daValutare = o => o.stato === 'attesa' && capoDi(o.prodottoId) && !capoDi(o.prodottoId).venduto;
+  const daValutare = o => o.stato === 'attesa' && capoDi(o.prodottoId);
 
   function renderOfferte() {
     const lista = [...dati.offerte].sort((a, b) => daValutare(b) - daValutare(a) || perData(a, b));
     $('#listaOfferte').innerHTML = lista.length ? lista.map(o => {
       const p = capoDi(o.prodottoId);
-      const stato = !p || p.venduto ? 'Capo non più in vetrina' : {
+      const stato = !p ? 'Capo non più in vetrina' : {
         accettata: `Accettata a ${Number(o.controfferta || o.importo)} €`,
         rifiutata: 'Rifiutata',
         controproposta: `Hai proposto ${Number(o.controfferta)} €, in attesa di risposta`
@@ -70,19 +67,6 @@
       </li>`;
     }).join('') : '<li class="muted">Nessuna offerta.</li>';
     renderStatistiche();
-  }
-
-  // Apre "Venduto" già compilato se c'è un'offerta accettata o una richiesta per quel capo.
-  function vendi(id) {
-    const p = capoDi(id);
-    const offerta = dati.offerte.filter(o => o.prodottoId === id && o.stato === 'accettata').sort(perData)[0];
-    const richiesta = [...dati.richieste].sort(perData)
-      .find(r => r.stato !== 'annullata' && (r.articoli || []).some(a => a.prodottoId === id));
-    Catalogo.apriVendita(p, {
-      acquirente: offerta?.utente || richiesta?.utente || '',
-      prezzo: offerta ? offerta.controfferta || offerta.importo : p.prezzo,
-      nomi: [...dati.offerte, ...dati.richieste, ...dati.messaggi, ...dati.preferenze].map(d => d.utente).filter(Boolean)
-    });
   }
 
   function renderNotifiche() {
@@ -162,7 +146,7 @@
 
   function renderGusti() {
     renderAmici();
-    $('#tabellaGusti').innerHTML = dati.prodotti.filter(p => !p.venduto).map(p => {
+    $('#tabellaGusti').innerHTML = dati.prodotti.map(p => {
       const di = tipo => dati.preferenze.filter(d => d.prodottoId === p.id && d.tipo === tipo);
       const cella = tipo => {
         const elenco = di(tipo);
@@ -172,6 +156,14 @@
       };
       return `<tr><td><strong>${esc(p.nome)}</strong></td><td>${cella('mi_piace')}</td><td>${cella('amo')}</td><td>${cella('no')}</td></tr>`;
     }).join('');
+  }
+
+  // Insieme al capo spariscono le sue offerte e i cuori.
+  async function eliminaCapo(p) {
+    const collegati = ['offerte', 'preferenze'].flatMap(c =>
+      dati[c].filter(d => d.prodottoId === p.id).map(d => [c, d.id]));
+    if (!await Catalogo.elimina(p)) return;
+    collegati.forEach(([c, id]) => Store.remove(c, id).catch(err => console.error(err)));
   }
 
   function collegaEventi() {
@@ -219,11 +211,9 @@
 
     $('#listaCapi').addEventListener('click', e => {
       const m = e.target.closest('[data-modifica]');
-      const v = e.target.closest('[data-venduto]');
       if (m) Catalogo.apriForm(dati.prodotti.find(p => p.id === m.dataset.modifica));
       const x = e.target.closest('[data-elimina]');
-      if (x) Catalogo.elimina(dati.prodotti.find(p => p.id === x.dataset.elimina));
-      if (v) vendi(v.dataset.venduto);
+      if (x) eliminaCapo(capoDi(x.dataset.elimina));
     });
   }
 

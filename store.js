@@ -13,7 +13,7 @@ const Store = (() => {
   }
 
   const CHIAVE_LOCALE = 'luli-shop-dati-v2';
-  const vuoto = () => ({ prodotti: [], preferenze: [], richieste: [], messaggi: [], notifiche: [], offerte: [], vendite: [], carrelli: [] });
+  const vuoto = () => ({ prodotti: [], preferenze: [], richieste: [], messaggi: [], notifiche: [], offerte: [], carrelli: [] });
 
   function leggiLocale() {
     try {
@@ -83,7 +83,7 @@ const Store = (() => {
   }
 
   const eLuli = u => !!u && u.emailVerified && u.providerData.some(p => p.providerId === 'google.com') &&
-    String(u.email).toLowerCase() === String(window.LULI_EMAIL).toLowerCase();
+    window.LULI_EMAIL.includes(String(u.email).toLowerCase());
 
   // Va chiamata direttamente da un clic, altrimenti il browser blocca la finestra di Google.
   function accedi() {

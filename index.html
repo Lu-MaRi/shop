@@ -28,9 +28,12 @@
       <a href="#gusti">I miei gusti</a>
       <a href="#messaggi">Scrivi a Luli <span class="pallino" data-risposte hidden></span></a>
     </nav>
-    <button class="btn pieno piccolo apri-carrello" aria-label="Apri il carrello">
-      <i data-ico="borsa"></i> Carrello <span class="conta">0</span>
-    </button>
+    <div class="testata-azioni">
+      <button class="btn piccolo" id="accessoTestata" hidden></button>
+      <button class="btn pieno piccolo apri-carrello" aria-label="Apri il carrello">
+        <i data-ico="borsa"></i> Carrello <span class="conta">0</span>
+      </button>
+    </div>
   </header>
 
   <main>
@@ -38,7 +41,6 @@
       <div class="apertura-testo">
         <h1>Scovati da Luli</h1>
         <div>
-          <p>Capi di seconda mano scelti banco per banco. Segna cosa ti piace, fai un’offerta o manda la richiesta: si paga e si ritira di persona.</p>
           <a href="#catalogo" class="btn pieno">Guarda tutti i capi</a>
         </div>
       </div>
@@ -152,9 +154,6 @@
       <button class="link-btn" type="button" data-chiudi>Annulla</button>
     </form>
   </dialog>
-
-  <!-- PROVA COLORI: togliere questa riga e js/palette.js dopo la scelta -->
-  <script src="palette.js"></script>
 
   <script src="firebase-config.js"></script>
   <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>

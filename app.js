@@ -32,7 +32,7 @@
   let dopoIlNome = null;
   let ascolti = [];
 
-  const visibili = () => state.prodotti.filter(p => !p.venduto);
+  const visibili = () => state.prodotti;
   const prodotto = id => state.prodotti.find(p => p.id === id);
   const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({
     '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'
@@ -127,7 +127,7 @@
   }
 
   function renderGusti() {
-    const ids = Object.keys(state.preferenze).filter(id => prodotto(id) && !prodotto(id).venduto);
+    const ids = Object.keys(state.preferenze).filter(id => prodotto(id));
     $('#riepilogoGusti').innerHTML = ids.length
       ? ids.map(id => {
           const p = prodotto(id);
@@ -168,7 +168,6 @@
     const p = box && prodotto(box.dataset.boxOfferta);
     if (!p) return;
     const o = offertaPer(p.id);
-    if (p.venduto) { box.innerHTML = ''; return; }
     const puoOffrire = o?.stato !== 'accettata' && p.prezzo > 1;
     const sconti = [...new Set([10, 20].map(s => Math.round(p.prezzo * (100 - s) / 100)))].filter(n => n > 0 && n < p.prezzo);
     box.innerHTML = `
@@ -191,7 +190,7 @@
   function inviaOfferta(id, importo) {
     conNome(async () => {
       const p = prodotto(id);
-      if (!p || p.venduto || !(importo > 0 && importo < p.prezzo)) return;
+      if (!p || !(importo > 0 && importo < p.prezzo)) return;
       try {
         await Store.set('offerte', `${encodeURIComponent(Store.uid())}__${id}`, {
           uid: Store.uid(), email: Store.email(), utente: state.utente, prodottoId: id, nome: p.nome, listino: p.prezzo,
@@ -232,7 +231,7 @@
     const lista = [...state.offerte].sort(perData);
     $('#listaOfferte').innerHTML = lista.length ? lista.map(o => {
       const p = prodotto(o.prodottoId);
-      const disponibile = p && !p.venduto;
+      const disponibile = !!p;
       return `
       <li class="scheda-msg">
         ${disponibile ? `<button class="link-btn" data-apri="${esc(p.id)}">${esc(o.nome)}</button>` : `<strong>${esc(o.nome)}</strong>`}
@@ -280,13 +279,13 @@
   }
 
   const soloDisponibili = voci => !state.caricato ? voci
-    : voci.filter(i => prodotto(i.id) && !prodotto(i.id).venduto);
+    : voci.filter(i => prodotto(i.id));
 
   // Ogni capo è un pezzo unico: nel carrello entra una volta sola.
   function aggiungi(id, taglia, colore) {
     conNome(() => {
       const p = prodotto(id);
-      if (!p || p.venduto) return;
+      if (!p) return;
       const voce = { id, taglia, colore, qty: 1 };
       const i = state.carrello.findIndex(x => x.id === id);
       if (i >= 0) state.carrello[i] = voce;
@@ -347,6 +346,8 @@
     $('#accesso').textContent = !state.utente ? 'Accedi'
       : Store.remoto ? `Esci (${state.email})` : `Non sei ${state.utente}? Cambia nome.`;
     $('#accesso').hidden = !Store.remoto && !state.utente;
+    $('#accessoTestata').textContent = state.utente ? 'Esci' : 'Accedi';
+    $('#accessoTestata').hidden = $('#accesso').hidden;
   }
 
   /* ---------- Accesso: chiesto solo quando serve, poi l'azione continua ---------- */
@@ -630,6 +631,7 @@
       azione?.();
     });
 
+    $('#accessoTestata').addEventListener('click', () => $('#accesso').click());
     $('#accesso').addEventListener('click', async () => {
       if (Store.remoto && !state.utente) { dopoIlNome = null; return Accesso.apri(); }
       localStorage.removeItem('luli-utente');
@@ -707,10 +709,10 @@
       state.prodotti = docs;
       state.caricato = true;
       const prima = state.carrello.length;
-      state.carrello = state.carrello.filter(i => prodotto(i.id) && !prodotto(i.id).venduto);
+      state.carrello = state.carrello.filter(i => prodotto(i.id));
       if (state.carrello.length !== prima) {
         salvaCarrello();
-        toast('Ho tolto dal carrello i capi già venduti');
+        toast('Ho tolto dal carrello i capi non più disponibili');
       }
       renderTutto();
     });
