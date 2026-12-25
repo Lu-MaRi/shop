@@ -11,6 +11,18 @@ const Catalogo = (() => {
     return Promise.all(PRODOTTI.map((p, i) => Store.set('prodotti', p.id, { ...p, ordine: i })));
   }
 
+  // Descrizioni delle marche: una per marca (collezione 'marche'), così resta anche
+  // quando i capi di quella marca vengono eliminati.
+  let marche = [];
+  const chiaveMarca = m => String(m || '').normalize('NFD').toLowerCase().replace(/[^a-z0-9]/g, '');
+  function descrizioneMarca(marca) {
+    const chiave = chiaveMarca(marca);
+    const salvata = marche.find(m => m.id === chiave);
+    if (salvata) return salvata.descrizione;
+    return Object.hasOwn(MARCHE_NOTE, chiave) ? MARCHE_NOTE[chiave] : '';
+  }
+  Store.subscribe('marche', docs => { marche = docs; });
+
   function ascolta(callback) {
     if (!Store.remoto && !localStorage.getItem('luli-seminato-v3')) {
       localStorage.setItem('luli-seminato-v3', '1');
@@ -126,7 +138,7 @@ const Catalogo = (() => {
           <label class="campo">Prezzo (€)<input name="prezzo" type="number" min="0" step="1" required value="${esc(p?.prezzo)}"></label>
           <label class="campo full">Taglie (separate da virgola)<input name="taglie" value="${esc(lista(p ? p.taglie : ['XS', 'S', 'M', 'L', 'XL']))}"></label>
           <label class="campo full">Colori (separati da virgola)<input name="colori" value="${esc(lista(p?.colori))}"></label>
-          <label class="campo full">Commento per gli amici<textarea name="commento" rows="2">${esc(p?.commento)}</textarea></label>
+          <label class="campo full">Descrizione della marca<textarea name="descrizioneMarca" rows="2">${esc(descrizioneMarca(p?.marca))}</textarea></label>
           <label class="campo full">Descrizione<textarea name="descrizione" rows="3">${esc(p?.descrizione)}</textarea></label>
           <label class="campo full">Foto del capo (da 1 a ${MAX_FOTO}; la prima è la copertina)<input name="foto" type="file" accept="image/*" multiple></label>
           <div class="foto-lista" id="fotoLista"></div>
@@ -166,6 +178,14 @@ const Catalogo = (() => {
       disegnaFoto();
     });
     disegnaFoto();
+
+    // Scrivendo la marca la sua descrizione compare da sola, senza cancellare un testo scritto a mano.
+    let automatica = form.descrizioneMarca.value;
+    form.marca.oninput = () => {
+      const campo = form.descrizioneMarca;
+      if (campo.value && campo.value !== automatica) return;
+      automatica = campo.value = descrizioneMarca(form.marca.value);
+    };
 
     dlg.querySelector('[data-annulla]').onclick = () => dlg.close();
     form.foto.onchange = async () => {
@@ -212,7 +232,6 @@ const Catalogo = (() => {
         prezzo: Math.max(0, Math.round(Number(f.get('prezzo')) || 0)),
         taglie: elenco('taglie').length ? elenco('taglie') : ['Unica'],
         colori: elenco('colori').length ? elenco('colori') : ['Unico'],
-        commento: testo('commento'),
         descrizione: testo('descrizione'),
         foto: pronte.slice(),
         img: pronte[0],
@@ -220,11 +239,22 @@ const Catalogo = (() => {
       };
       try {
         await salva(p, campi);
-        dlg.close();
-        toast('Capo salvato');
       } catch (err) {
         console.error(err);
         toast('Errore nel salvataggio, riprova');
+        return;
+      }
+      dlg.close();
+      const chiave = chiaveMarca(campi.marca);
+      const descrizione = testo('descrizioneMarca');
+      try {
+        if (chiave && descrizione !== descrizioneMarca(campi.marca)) {
+          await Store.set('marche', chiave, { nome: campi.marca, descrizione });
+        }
+        toast('Capo salvato');
+      } catch (err) {
+        console.error(err);
+        toast('Capo salvato, ma non la descrizione della marca');
       }
     };
 
@@ -232,5 +262,5 @@ const Catalogo = (() => {
     dlg.querySelector('input[name="nome"]').focus();
   }
 
-  return { ascolta, semina, salva, elimina, apriForm, toast };
+  return { ascolta, semina, salva, elimina, apriForm, toast, descrizioneMarca };
 })();

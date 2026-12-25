@@ -72,9 +72,9 @@
       taglie.map(t => `<option value="${esc(t)}" ${t === state.taglia ? 'selected' : ''}>Taglia ${esc(t)}</option>`).join('');
   }
 
-  // Si cerca in nome, marca, tipo, colori, taglie, commento e descrizione (senza maiuscole e accenti).
+  // Si cerca in nome, marca, tipo, colori, taglie e descrizione (senza maiuscole e accenti).
   const normalizza = s => String(s || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase();
-  const testoRicerca = p => normalizza([p.nome, p.marca, p.categoria, ...(p.colori || []), ...(p.taglie || []), p.commento, p.descrizione].join(' '));
+  const testoRicerca = p => normalizza([p.nome, p.marca, p.categoria, ...(p.colori || []), ...(p.taglie || []), p.descrizione].join(' '));
 
   function filtra() {
     const parole = normalizza(state.cerca).split(/\s+/).filter(Boolean);
@@ -113,7 +113,6 @@
           <span class="cartellino">${euro(p.prezzo)}</span>
         </div>
         <p class="muted">${esc(p.marca || p.categoria)}, ${(p.taglie || []).map(esc).join(' ')}</p>
-        ${p.commento ? `<p class="commento">“${esc(p.commento)}”</p>` : ''}
         <div class="pref-riga">${bottoniPref(p.id)}</div>
       </article>`).join('');
   }
@@ -453,8 +452,8 @@
           <h2>${esc(p.nome)}</h2>
           <p class="muted">${esc(p.marca ? `${p.marca}, ${p.categoria}` : p.categoria)}</p>
           <p><span class="cartellino grande">${euro(p.prezzo)}</span></p>
-          ${p.commento ? `<p class="commento">“${esc(p.commento)}” <span class="muted">Luli</span></p>` : ''}
           <p>${esc(p.descrizione)}</p>
+          ${Catalogo.descrizioneMarca(p.marca) ? `<p class="marca-info"><strong>${esc(p.marca)}</strong> ${esc(Catalogo.descrizioneMarca(p.marca))}</p>` : ''}
           <div class="offerta" data-box-offerta="${esc(id)}"></div>
           ${scelte('Taglia', 'taglia', p.taglie, taglia)}
           ${scelte('Colore', 'colore', p.colori, colore)}

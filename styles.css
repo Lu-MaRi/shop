@@ -149,7 +149,8 @@ input:focus, select:focus, textarea:focus { border-color: var(--blu); }
 .capo-riga { display: flex; align-items: start; justify-content: space-between; gap: 8px; }
 .capo-riga h3 { overflow-wrap: anywhere; }
 .capo p { margin: 4px 0 0; font-size: 0.92rem; }
-.commento { font-style: italic; }
+.marca-info { font-size: .9em; opacity: .8; }
+.marca-info strong { display: block; }
 .pref-riga { display: flex; flex-wrap: wrap; gap: 8px; margin-top: auto; padding-top: 10px; }
 .pref { display: inline-flex; align-items: center; justify-content: center; gap: 6px; min-width: 44px; height: 44px; padding: 0 10px; border: 1.5px solid var(--linea); border-radius: 999px; background: transparent; }
 .pref:hover { border-color: var(--inchiostro); }

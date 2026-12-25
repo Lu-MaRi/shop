@@ -13,7 +13,7 @@ const Store = (() => {
   }
 
   const CHIAVE_LOCALE = 'luli-shop-dati-v2';
-  const vuoto = () => ({ prodotti: [], preferenze: [], richieste: [], messaggi: [], notifiche: [], offerte: [], carrelli: [] });
+  const vuoto = () => ({ prodotti: [], preferenze: [], richieste: [], messaggi: [], notifiche: [], offerte: [], carrelli: [], marche: [] });
 
   function leggiLocale() {
     try {

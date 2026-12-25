@@ -26,6 +26,10 @@ service cloud.firestore {
       allow read: if true;
       allow write: if luli();
     }
+    match /marche/{id} {
+      allow read: if true;
+      allow write: if luli();
+    }
     match /preferenze/{id} {
       allow read: if luli() || mio();
       allow create: if firmato();
