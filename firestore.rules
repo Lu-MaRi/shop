@@ -1,0 +1,83 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    function autenticato() { return request.auth != null; }
+    // Luli = account il cui UID è stato aggiunto a mano nella collezione "admins"
+    function luli() {
+      return autenticato() && exists(/databases/$(database)/documents/admins/$(request.auth.uid));
+    }
+    function mio() { return autenticato() && resource.data.uid == request.auth.uid; }
+    function firmato() {
+      return autenticato()
+        && request.resource.data.uid == request.auth.uid
+        && request.resource.data.utente is string
+        && request.resource.data.utente.size() <= 30;
+    }
+
+    match /admins/{uid} {
+      allow get: if autenticato() && request.auth.uid == uid;
+      allow write: if false;
+    }
+    match /prodotti/{id} {
+      allow read: if true;
+      allow write: if luli();
+    }
+    match /preferenze/{id} {
+      allow read: if luli() || mio();
+      allow create: if firmato();
+      allow update: if mio() && firmato();
+      allow delete: if luli();
+    }
+    match /richieste/{id} {
+      allow read: if luli() || mio();
+      allow create: if firmato()
+        && request.resource.data.stato == 'nuova'
+        && request.resource.data.articoli is list
+        && request.resource.data.articoli.size() <= 40
+        && request.resource.data.nota is string
+        && request.resource.data.nota.size() <= 500;
+      allow update, delete: if luli();
+    }
+    // Offerte: l'amico propone un prezzo più basso; solo Luli accetta, rifiuta o rilancia.
+    match /offerte/{id} {
+      function nuovaOfferta() {
+        return firmato()
+          && request.resource.data.stato == 'attesa'
+          && request.resource.data.controfferta == 0
+          && request.resource.data.importo is int
+          && request.resource.data.importo > 0
+          && request.resource.data.nome is string
+          && request.resource.data.nome.size() <= 200;
+      }
+      // l'amico risponde a un rilancio di Luli, senza toccare le cifre
+      function rispostaAlRilancio() {
+        return resource.data.stato == 'controproposta'
+          && request.resource.data.stato in ['accettata', 'rifiutata']
+          && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['stato', 'aggiornatoIl']);
+      }
+      allow read: if luli() || mio();
+      allow create: if nuovaOfferta();
+      allow update: if luli() || (mio() && (nuovaOfferta() || rispostaAlRilancio()));
+      allow delete: if luli();
+    }
+    // Chi ha comprato e a quanto: lo vede solo Luli.
+    match /vendite/{id} {
+      allow read, write: if luli();
+    }
+    match /messaggi/{id} {
+      allow read: if luli() || mio();
+      allow create: if firmato()
+        && request.resource.data.testo is string
+        && request.resource.data.testo.size() <= 1000
+        && request.resource.data.risposta == '';
+      allow update, delete: if luli();
+    }
+    match /notifiche/{id} {
+      allow create: if firmato()
+        && request.resource.data.testo is string
+        && request.resource.data.testo.size() <= 500;
+      allow read, update, delete: if luli();
+    }
+  }
+}

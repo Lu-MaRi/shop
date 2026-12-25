@@ -1,0 +1,173 @@
+<!doctype html>
+<html lang="it">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#e9ebe6">
+  <title>Luli Shop · Il guardaroba tra amici</title>
+  <meta name="description" content="Sfoglia i capi di Luli, esprimi le tue preferenze e invia la tua richiesta.">
+  <meta name="robots" content="noindex">
+  <link rel="icon" href="img/icona.svg">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wdth,wght@12..96,75..100,500..800&family=Instrument+Sans:wght@400..700&display=swap">
+  <link rel="stylesheet" href="styles.css">
+</head>
+<body class="vetrina">
+  <header class="testata">
+    <div class="marchio">
+      <a href="#top" class="logo">Luli Shop</a>
+      <span class="mascotte" aria-hidden="true">
+        <picture>
+          <source media="(prefers-reduced-motion: reduce)" srcset="img/seduta-ferma.png">
+          <img src="img/seduta.webp" alt="" width="66" height="120">
+        </picture>
+      </span>
+    </div>
+    <nav class="nav" aria-label="Sezioni">
+      <a href="#catalogo">Catalogo</a>
+      <a href="#gusti">I miei gusti</a>
+      <a href="#messaggi">Scrivi a Luli <span class="pallino" data-risposte hidden></span></a>
+    </nav>
+    <button class="btn pieno piccolo apri-carrello" aria-label="Apri il carrello">
+      <i data-ico="borsa"></i> Carrello <span class="conta">0</span>
+    </button>
+  </header>
+
+  <main>
+    <section class="apertura" id="top">
+      <div class="apertura-testo">
+        <h1>Scovati da Luli</h1>
+        <div>
+          <p>Capi di seconda mano scelti banco per banco. Segna cosa ti piace, fai un’offerta o manda la richiesta: si paga e si ritira di persona.</p>
+          <a href="#catalogo" class="btn pieno">Guarda tutti i capi</a>
+        </div>
+      </div>
+      <div class="stanga"><div class="stanga-scorri" id="stanga"></div></div>
+    </section>
+
+    <section id="tipi" class="sezione">
+      <div class="sezione-testa">
+        <h2>Sfoglia per tipo</h2>
+        <div class="comandi">
+          <button class="tondo" data-scorri="-1" aria-label="Categorie precedenti" hidden>‹</button>
+          <button class="tondo" data-scorri="1" aria-label="Categorie successive" hidden>›</button>
+          <button class="btn piccolo" id="pausaTipi" hidden>Ferma</button>
+        </div>
+      </div>
+      <div class="tipi-griglia" id="tipiGriglia"></div>
+    </section>
+
+    <section id="catalogo" class="sezione">
+      <div class="sezione-testa">
+        <h2>Catalogo</h2>
+        <p class="muted" id="quanti" aria-live="polite"></p>
+      </div>
+      <div class="filtri">
+        <div class="ricerca" role="search">
+          <i data-ico="cerca"></i>
+          <input type="search" id="cerca" autocomplete="off" placeholder="Cerca marca, colore, taglia…" aria-label="Cerca un capo">
+        </div>
+        <select id="filtroTaglia" aria-label="Filtra per taglia"></select>
+        <select id="ordina" aria-label="Ordina per">
+          <option value="novita">Novità</option>
+          <option value="prezzo-asc">Prezzo crescente</option>
+          <option value="prezzo-desc">Prezzo decrescente</option>
+          <option value="nome">Nome A-Z</option>
+        </select>
+      </div>
+      <div class="chips" id="chips"></div>
+      <div class="griglia" id="griglia"></div>
+      <div class="vuoto" id="vuoto" hidden>
+        <p></p>
+        <button class="btn piccolo" id="azzera">Togli tutti i filtri</button>
+      </div>
+    </section>
+
+    <section id="gusti" class="sezione">
+      <div class="sezione-testa">
+        <h2>I miei gusti</h2>
+        <p class="muted">Le tue preferenze le vede solo Luli.</p>
+      </div>
+      <div class="gusti" id="riepilogoGusti"></div>
+    </section>
+
+    <section id="messaggi" class="sezione posta">
+      <div>
+        <h2>Scrivi a Luli</h2>
+        <form id="formMessaggio" class="modulo nudo">
+          <textarea id="testoMessaggio" rows="4" maxlength="1000" placeholder="Una domanda su un capo, un orario per passare…" aria-label="Messaggio per Luli" required></textarea>
+          <button class="btn pieno" type="submit">Invia a Luli</button>
+        </form>
+        <a class="btn whatsapp" hidden target="_blank" rel="noopener">Avvisa Luli su WhatsApp</a>
+      </div>
+      <div>
+        <h3>Le mie offerte</h3>
+        <ul class="lista" id="listaOfferte"></ul>
+        <h3>I miei messaggi</h3>
+        <ul class="lista" id="listaMessaggi"></ul>
+        <h3>Le mie richieste</h3>
+        <ul class="lista" id="listaRichieste"></ul>
+      </div>
+    </section>
+  </main>
+
+  <footer class="piede">
+    <p>Tra amici, senza pagamenti online.</p>
+    <p><button class="link-btn" id="cambiaNome" hidden></button> <a href="luli.html">Area di Luli</a></p>
+    <p class="muted">Archiviazione: <span id="modo"></span></p>
+  </footer>
+
+  <nav class="barra" aria-label="Navigazione rapida">
+    <a href="#catalogo"><i data-ico="griglia"></i>Catalogo</a>
+    <a href="#gusti"><i data-ico="cuore"></i>Gusti</a>
+    <a href="#messaggi"><i data-ico="lettera"></i>Messaggi <span class="pallino" data-risposte hidden></span></a>
+    <button class="apri-carrello"><i data-ico="borsa"></i>Carrello <span class="conta">0</span></button>
+  </nav>
+
+  <dialog class="cassetto" id="carrello" aria-labelledby="titoloCarrello">
+    <div class="cassetto-testa">
+      <h2 id="titoloCarrello">Il tuo carrello</h2>
+      <button class="tondo" data-chiudi aria-label="Chiudi il carrello"><i data-ico="chiudi"></i></button>
+    </div>
+    <ul id="listaCarrello" class="lista"></ul>
+    <p class="muted" id="carrelloVuoto">Il carrello è vuoto. Apri un capo e aggiungilo.</p>
+    <div id="chiusura">
+      <p class="totale">Totale indicativo <strong id="totale"></strong></p>
+      <label class="campo">Note per Luli
+        <textarea id="notaRichiesta" rows="3" maxlength="500" placeholder="Es. Posso passare venerdì?"></textarea>
+      </label>
+      <button class="btn pieno largo" id="inviaRichiesta">Invia richiesta a Luli</button>
+      <p class="muted piccolo-testo">Non paghi niente qui: Luli ti risponde per il ritiro.</p>
+    </div>
+  </dialog>
+
+  <dialog class="foglio grande" id="scheda" aria-label="Scheda del capo"></dialog>
+
+  <dialog class="foglio stretto" id="benvenuto" aria-labelledby="titoloNome">
+    <form class="modulo" id="formNome">
+      <h2 id="titoloNome">Come ti chiami?</h2>
+      <p class="muted">Così Luli sa chi ha scritto.</p>
+      <input id="nomeUtente" required maxlength="30" aria-label="Il tuo nome" autocomplete="given-name">
+      <button class="btn pieno largo" type="submit">Continua</button>
+      <button class="link-btn" type="button" data-chiudi>Annulla</button>
+    </form>
+  </dialog>
+
+  <!-- PROVA COLORI: togliere questa riga e js/palette.js dopo la scelta -->
+  <script src="palette.js"></script>
+
+  <script src="firebase-config.js"></script>
+  <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
+  <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-auth-compat.js"></script>
+  <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore-compat.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/gsap@3.13.0/dist/gsap.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/gsap@3.13.0/dist/ScrollTrigger.min.js"></script>
+  <script src="icone.js"></script>
+  <script src="data.js"></script>
+  <script src="store.js"></script>
+  <script src="catalogo.js"></script>
+  <script src="moto.js"></script>
+  <script src="giostra.js"></script>
+  <script src="app.js"></script>
+</body>
+</html>

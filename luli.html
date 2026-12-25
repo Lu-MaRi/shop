@@ -1,0 +1,86 @@
+<!doctype html>
+<html lang="it">
+<head>
+  <meta charset="utf-8">
+  <meta name="robots" content="noindex">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Pannello di Luli · Luli Shop</title>
+  <link rel="icon" href="img/icona.svg">
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wdth,wght@12..96,75..100,500..800&family=Instrument+Sans:wght@400..700&display=swap">
+  <link rel="stylesheet" href="styles.css">
+</head>
+<body>
+
+  <header class="testata">
+    <a href="index.html" class="logo">Luli Shop</a>
+    <a href="index.html" >Torna alla vetrina</a>
+  </header>
+
+  <section class="admin-top">
+    <h1>Pannello di Luli</h1>
+    <p class="muted">Notifiche, richieste, messaggi e gusti dei tuoi amici. Archiviazione: <span id="modo">…</span></p>
+    <p><button class="btn piccolo" id="attivaAvvisi" hidden>Attiva gli avvisi sul telefono o sul computer</button></p>
+    <div class="stat-row">
+      <div class="stat"><strong id="statNotifiche">0</strong>notifiche non lette</div>
+      <div class="stat"><strong id="statOfferte">0</strong>offerte da valutare</div>
+      <div class="stat"><strong id="statRichieste">0</strong>richieste da gestire</div>
+      <div class="stat"><strong id="statMessaggi">0</strong>messaggi senza risposta</div>
+      <a href="archivio.html" class="stat stat-link"><strong id="statArchivio">0</strong>capi nell'archivio venduti</a>
+    </div>
+  </section>
+
+  <main class="admin-grid">
+    <section class="panel wide">
+      <h2>
+        I tuoi capi
+        <button class="btn pieno piccolo" id="nuovoCapo">Nuovo capo</button>
+      </h2>
+      <p><button class="btn piccolo" id="caricaEsempi" hidden>Carica i capi di esempio</button></p>
+      <ul class="panel-list" id="listaCapi"></ul>
+    </section>
+
+    <section class="panel wide">
+      <h2>Offerte</h2>
+      <ul class="panel-list" id="listaOfferte"></ul>
+    </section>
+
+    <section class="panel">
+      <h2>
+        Notifiche
+        <button class="btn piccolo" id="segnaTutte">Segna tutte lette</button>
+      </h2>
+      <ul class="panel-list" id="listaNotifiche"></ul>
+    </section>
+
+    <section class="panel">
+      <h2>Gusti dei tuoi amici</h2>
+      <div style="overflow-x:auto">
+        <table class="gusti-table">
+          <thead><tr><th>Capo</th><th>Mi piace</th><th>Lo amo</th><th>No</th></tr></thead>
+          <tbody id="tabellaGusti"></tbody>
+        </table>
+      </div>
+    </section>
+
+    <section class="panel wide">
+      <h2>Richieste</h2>
+      <ul class="panel-list" id="listaRichieste"></ul>
+    </section>
+
+    <section class="panel wide">
+      <h2>Messaggi</h2>
+      <ul class="panel-list" id="listaMessaggi"></ul>
+    </section>
+  </main>
+
+  <script src="firebase-config.js"></script>
+  <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
+  <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-auth-compat.js"></script>
+  <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore-compat.js"></script>
+  <script src="icone.js"></script>
+  <script src="data.js"></script>
+  <script src="store.js"></script>
+  <script src="catalogo.js"></script>
+  <script src="luli.js"></script>
+</body>
+</html>

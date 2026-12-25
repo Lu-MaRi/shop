@@ -1,0 +1,45 @@
+<!doctype html>
+<html lang="it">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="robots" content="noindex">
+  <title>Archivio venduti · Luli Shop</title>
+  <link rel="icon" href="img/icona.svg">
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wdth,wght@12..96,75..100,500..800&family=Instrument+Sans:wght@400..700&display=swap">
+  <link rel="stylesheet" href="styles.css">
+</head>
+<body>
+
+  <header class="testata">
+    <a href="index.html" class="logo">Luli Shop</a>
+    <a href="luli.html" >Torna al pannello di Luli</a>
+  </header>
+
+  <section class="admin-top">
+    <h1>Archivio venduti</h1>
+    <p class="muted">I capi venduti non sono visibili nella vetrina. Qui puoi modificarli o rimetterli in vendita. Archiviazione: <span id="modo">…</span></p>
+    <div class="stat-row">
+      <div class="stat"><strong id="contaArchivio">0</strong>capi venduti</div>
+      <div class="stat"><strong id="incassato">0 €</strong>incassato</div>
+    </div>
+  </section>
+
+  <main class="admin-grid">
+    <section class="panel wide">
+      <h2>Capi venduti</h2>
+      <ul class="panel-list" id="listaArchivio"></ul>
+    </section>
+  </main>
+
+  <script src="firebase-config.js"></script>
+  <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
+  <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-auth-compat.js"></script>
+  <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore-compat.js"></script>
+  <script src="icone.js"></script>
+  <script src="data.js"></script>
+  <script src="store.js"></script>
+  <script src="catalogo.js"></script>
+  <script src="archivio.js"></script>
+</body>
+</html>
