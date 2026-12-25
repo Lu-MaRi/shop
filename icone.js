@@ -5,6 +5,7 @@ const ICONE = {
   no: '<path d="M17 4v10M17 4H8.200c-.9 0-1.700.6-2 1.500L4 12.200c-.3 1 .5 2 1.500 2H10l-.8 3.600c-.3 1.300.6 2.500 1.900 2.500L17 14M17 4h3v10h-3"/>',
   borsa: '<path d="M5 8h14l-1 12H6L5 8Zm4 3V7a3 3 0 0 1 6 0v4"/>',
   cerca: '<circle cx="11" cy="11" r="6.500"/><path d="m16 16 4.500 4.500"/>',
+  persona: '<circle cx="12" cy="8" r="4"/><path d="M4.500 20c.8-3.800 3.900-6 7.500-6s6.700 2.200 7.500 6"/>',
   chiudi: '<path d="m6 6 12 12M18 6 6 18"/>',
   griglia: '<path d="M4 4h6v6H4zM14 4h6v6h-6zM4 14h6v6H4zM14 14h6v6h-6z"/>',
   lettera: '<path d="M4 6h16v12H4zM4 7l8 6 8-6"/>',

@@ -346,7 +346,13 @@
     $('#accesso').textContent = !state.utente ? 'Accedi'
       : Store.remoto ? `Esci (${state.email})` : `Non sei ${state.utente}? Cambia nome.`;
     $('#accesso').hidden = !Store.remoto && !state.utente;
-    $('#accessoTestata').textContent = state.utente ? 'Esci' : 'Accedi';
+    // Tasto tondo: l'omino se si è fuori, l'iniziale del nome se si è dentro.
+    const tondo = $('#accessoTestata');
+    if (state.utente) tondo.textContent = state.utente.charAt(0).toUpperCase();
+    else tondo.innerHTML = ico('persona');
+    tondo.title = state.utente ? `Esci (${state.utente})` : 'Accedi';
+    tondo.setAttribute('aria-label', tondo.title);
+    tondo.classList.toggle('dentro', !!state.utente);
     $('#accessoTestata').hidden = $('#accesso').hidden;
   }
 
@@ -631,7 +637,11 @@
       azione?.();
     });
 
-    $('#accessoTestata').addEventListener('click', () => $('#accesso').click());
+    $('#accessoTestata').addEventListener('click', () => {
+      // Un tocco sul tondo non deve far uscire per sbaglio.
+      if (state.utente && !confirm(`Vuoi uscire, ${state.utente}?`)) return;
+      $('#accesso').click();
+    });
     $('#accesso').addEventListener('click', async () => {
       if (Store.remoto && !state.utente) { dopoIlNome = null; return Accesso.apri(); }
       localStorage.removeItem('luli-utente');
@@ -689,7 +699,7 @@
     Store.seUtente(u => {
       state.utente = u?.nome || '';
       state.email = u?.email || '';
-      $('#areaLuli').hidden = !u?.luli;
+      $('#areaLuli').hidden = $('#areaLuliTestata').hidden = !u?.luli;
       if (!u) {
         ascolti.forEach(stop => stop());
         ascolti = [];

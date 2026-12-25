@@ -66,6 +66,11 @@ input:focus, select:focus, textarea:focus { border-color: var(--blu); }
 .logo { font: 800 1.5rem var(--titoli); font-stretch: 75%; color: var(--blu); text-decoration: none; }
 .nav { display: flex; gap: 28px; }
 .testata-azioni { display: flex; align-items: center; gap: 8px; }
+.accesso-tondo { border: 1.5px solid var(--inchiostro); background: transparent; font: 700 1.1rem var(--titoli); }
+.accesso-tondo.dentro { border-color: var(--blu); background: var(--blu); color: #fff; }
+.accesso-tondo.dentro:hover { background: var(--blu-chiaro); }
+.btn.giallo, .btn.giallo:hover { background: var(--giallo); border-color: var(--giallo); color: var(--inchiostro); white-space: nowrap; }
+.btn.giallo:hover { filter: brightness(0.95); }
 .nav a { color: var(--inchiostro); font-weight: 500; text-decoration: none; }
 .nav a:hover { text-decoration: underline; }
 .conta, .pallino { display: inline-grid; place-items: center; min-width: 22px; height: 22px; padding: 0 6px; border-radius: 999px;
@@ -279,6 +284,10 @@ a.stat:hover { background: var(--blu-chiaro); }
 .foto-azioni button:disabled { opacity: 0.35; cursor: default; }
 
 /* ----- Schermi piccoli ----- */
+/* Con il tasto di Luli in testata, sugli schermi medi i link non ci stanno */
+@media (min-width: 701px) and (max-width: 960px) {
+  .testata:has(#areaLuliTestata:not([hidden])) .nav { display: none; }
+}
 @media (max-width: 860px) {
   .posta, .admin-grid, .scheda-griglia { grid-template-columns: minmax(0, 1fr); }
 }

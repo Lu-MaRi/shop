@@ -61,13 +61,13 @@ const Catalogo = (() => {
     setTimeout(() => t.remove(), 3000);
   }
 
-  // Ridimensiona la foto scelta (max 1000px, JPEG) così sta comodamente nel database.
-  function ridimensiona(file) {
+  // Ridimensiona la foto (JPEG, di base max 1000px) così sta comodamente nel database.
+  function ridimensiona(sorgente, lato = 1000, qualita = 0.82) {
     return new Promise((resolve, reject) => {
-      const url = URL.createObjectURL(file);
+      const url = typeof sorgente === 'string' ? sorgente : URL.createObjectURL(sorgente);
       const img = new Image();
       img.onload = () => {
-        const scala = Math.min(1, 1000 / Math.max(img.width, img.height));
+        const scala = Math.min(1, lato / Math.max(img.width, img.height));
         const c = document.createElement('canvas');
         c.width = Math.round(img.width * scala);
         c.height = Math.round(img.height * scala);
@@ -76,11 +76,34 @@ const Catalogo = (() => {
         ctx.fillRect(0, 0, c.width, c.height);
         ctx.drawImage(img, 0, 0, c.width, c.height);
         URL.revokeObjectURL(url);
-        resolve(c.toDataURL('image/jpeg', 0.82));
+        resolve(c.toDataURL('image/jpeg', qualita));
       };
       img.onerror = () => { URL.revokeObjectURL(url); reject(new Error('Immagine non leggibile')); };
       img.src = url;
     });
+  }
+
+  // Firestore accetta documenti fino a 1 MB: se le foto di un capo superano questo spazio,
+  // vengono alleggerite quanto basta, dividendolo in parti uguali.
+  const SPAZIO_FOTO = 900000;
+  const MAX_FOTO = 10;
+  // La copertina è salvata due volte (in 'img' e in 'foto'), quindi conta doppio.
+  const peso = lista => lista.reduce((somma, src) => somma + src.length, lista[0]?.length || 0);
+
+  async function faiStare(fotos) {
+    if (peso(fotos) <= SPAZIO_FOTO) return fotos;
+    const caricata = src => src.startsWith('data:');
+    const altre = fotos.filter(src => !caricata(src)).join('').length;
+    const quota = (SPAZIO_FOTO - altre) / (fotos.filter(caricata).length + 1);
+    return Promise.all(fotos.map(async src => {
+      if (!caricata(src) || src.length <= quota) return src;
+      let leggera = src;
+      for (const [lato, qualita] of [[1000, 0.7], [900, 0.65], [800, 0.6], [700, 0.55], [600, 0.5]]) {
+        leggera = await ridimensiona(src, lato, qualita);
+        if (leggera.length <= quota) break;
+      }
+      return leggera;
+    }));
   }
 
   function apriForm(p) {
@@ -105,7 +128,7 @@ const Catalogo = (() => {
           <label class="campo full">Colori (separati da virgola)<input name="colori" value="${esc(lista(p?.colori))}"></label>
           <label class="campo full">Commento per gli amici<textarea name="commento" rows="2">${esc(p?.commento)}</textarea></label>
           <label class="campo full">Descrizione<textarea name="descrizione" rows="3">${esc(p?.descrizione)}</textarea></label>
-          <label class="campo full">Foto del capo (la prima è la copertina; puoi sceglierne più d'una)<input name="foto" type="file" accept="image/*" multiple></label>
+          <label class="campo full">Foto del capo (da 1 a ${MAX_FOTO}; la prima è la copertina)<input name="foto" type="file" accept="image/*" multiple></label>
           <div class="foto-lista" id="fotoLista"></div>
           <label class="campo full">Oppure link a un'immagine (facoltativo)<input name="img" type="url" placeholder="https://..."></label>
           <label class="check"><input type="checkbox" name="nuovo" ${p?.nuovo ? 'checked' : ''}> Mostra il badge "Nuovo"</label>
@@ -148,7 +171,9 @@ const Catalogo = (() => {
     form.foto.onchange = async () => {
       const files = [...form.foto.files];
       form.foto.value = '';
-      for (const file of files) {
+      const posti = Math.max(0, MAX_FOTO - fotos.length);
+      if (files.length > posti) toast(`Massimo ${MAX_FOTO} foto per capo`);
+      for (const file of files.slice(0, posti)) {
         try {
           fotos.push(await ridimensiona(file));
         } catch (err) {
@@ -165,9 +190,18 @@ const Catalogo = (() => {
       const elenco = k => testo(k).split(',').map(s => s.trim()).filter(Boolean);
       const nome = testo('nome');
       const link = testo('img');
-      if (link && !fotos.includes(link)) fotos.push(link);
-      // Firestore accetta documenti fino a 1 MB: con troppe foto il capo non si salverebbe
-      if (fotos.reduce((somma, src) => somma + src.length, 0) > 900000) {
+      const tutte = link && !fotos.includes(link) ? [...fotos, link] : fotos;
+      if (!tutte.length) { toast('Aggiungi almeno una foto'); return; }
+      if (tutte.length > MAX_FOTO) { toast(`Massimo ${MAX_FOTO} foto per capo`); return; }
+      let pronte;
+      try {
+        pronte = await faiStare(tutte);
+      } catch (err) {
+        console.error(err);
+        toast('Errore nel salvataggio, riprova');
+        return;
+      }
+      if (peso(pronte) > SPAZIO_FOTO) {
         toast('Troppe foto per un solo capo: toglierne qualcuna');
         return;
       }
@@ -180,8 +214,8 @@ const Catalogo = (() => {
         colori: elenco('colori').length ? elenco('colori') : ['Unico'],
         commento: testo('commento'),
         descrizione: testo('descrizione'),
-        foto: fotos.slice(),
-        img: fotos[0] || 'img/senza-foto.svg',
+        foto: pronte.slice(),
+        img: pronte[0],
         nuovo: f.get('nuovo') === 'on'
       };
       try {
